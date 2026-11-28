@@ -627,6 +627,20 @@ class ToolManagerService:
             "state": state,
         }
 
+    def complete_wizard(self, profile: str | None = None) -> dict[str, Any]:
+        """Mark the first-time onboarding wizard as completed and persist profile."""
+        state = self.get_state()
+        state["wizard_completed"] = True
+        state["skipped"] = False
+        if profile:
+            state["active_profile"] = profile
+        self._save_state(state)
+        return {
+            "status": "success",
+            "message": "Onboarding wizard completed.",
+            "state": state,
+        }
+
     @staticmethod
     def _infer_artifact_and_source(key: str, meta: dict[str, Any]) -> tuple[str, str]:
         if meta.get("artifact_type") and meta.get("source_type"):

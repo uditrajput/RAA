@@ -7,9 +7,9 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Current_Release-v4.0.0_Production-success?style=flat-square" alt="Current Release: v4.0.0 Production">
-  <img src="https://img.shields.io/badge/Implemented_Tools-377_Implemented-blue?style=flat-square" alt="Implemented Tools: 377 Implemented">
-  <img src="https://img.shields.io/badge/CLI_Commands-342_Commands-orange?style=flat-square" alt="CLI Commands: 342 Commands">
-  <img src="https://img.shields.io/badge/Tests-660+_Passing-brightgreen?style=flat-square" alt="Tests: 660+ Passing">
+  <img src="https://img.shields.io/badge/Implemented_Tools-379_Implemented-blue?style=flat-square" alt="Implemented Tools: 379 Implemented">
+  <img src="https://img.shields.io/badge/CLI_Commands-345_Commands-orange?style=flat-square" alt="CLI Commands: 345 Commands">
+  <img src="https://img.shields.io/badge/Tests-741_Passing-brightgreen?style=flat-square" alt="Tests: 741 Passing">
   <img src="https://img.shields.io/badge/Protocol-2026--07--28-informational?style=flat-square" alt="Protocol: 2026-07-28">
 </p>
 
@@ -17,9 +17,9 @@
 
 ## 1. Executive Roadmap & Vision
 
-RAA (Reverse Android Anything) has achieved production maturity in **v2.0.0** (Phases 0 through 14), featuring **244 implemented tools**, 7 operational capability profiles, 11 discoverable agent skills, and universal platform support spanning Android APK/AAB, Apple iOS IPA & 64-bit Mach-O, Huawei HarmonyOS HAP & ArkTS Panda ABC, and rootless on-device PRoot Linux containers.
+RAA (Reverse Android Anything) has progressed from its multi-platform **v2.0.0** core (Phases 0–14) and **v3.0.0** autonomous swarm & offensive operations baseline (Phases 15–20) to **v4.0.0 Production (Phase 21)**, featuring **379 implemented tools**, **345 CLI commands**, **23 discoverable agent skills**, **18 specialized AI agents**, and **741 passing automated tests**.
 
-The **v3.0.0 Enhancement Plan** represents an architectural paradigm shift: transitioning RAA from a single-agent reverse-engineering platform into an **Autonomous Multi-Agent Swarm, Enterprise Application Intelligence, and Offensive Security Operations Mesh**.
+The **v4.0.0 Production** milestone transforms RAA from a headless MCP server into an **autonomous, self-configuring, and self-evolving mobile intelligence ecosystem**, introducing the **RAA Studio Web UI** (`raa setup-ui`), **Two-Way Telegram & WhatsApp Mobile Channels**, **Notification Cadence Engine**, **Self-Evolving Procedural Recipes**, **Zero-Knowledge Vault & Prompt Shield**, **External MCP Mesh**, **Wireless ADB Device Gateway**, **Rootless UAD Debloat**, and **Android TV 10-Foot Living Canvas Studio**.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,8 @@ flowchart LR
     classDef v23 fill:#4A148C,stroke:#8E24AA,stroke-width:2px,color:#FFFFFF;
     classDef v24 fill:#E65100,stroke:#FB8C00,stroke-width:2px,color:#FFFFFF;
     classDef v25 fill:#BF360C,stroke:#F4511E,stroke-width:2px,color:#FFFFFF;
-    classDef v30 fill:#FF6F00,stroke:#FFA000,stroke-width:3px,color:#FFFFFF,font-weight:bold;
+    classDef v30 fill:#FF6F00,stroke:#FFA000,stroke-width:2px,color:#FFFFFF;
+    classDef v40 fill:#006064,stroke:#00E5FF,stroke-width:3px,color:#FFFFFF,font-weight:bold;
 
     subgraph Baseline["🏆 Foundation Milestones (v1.0 & v2.0)"]
         direction TB
@@ -45,11 +46,12 @@ flowchart LR
         V23["<b>Phase 17 (v2.3 Delivered)</b><br/>• Kuna Native Rust Decompiler<br/>• Malimite Apple Reversing Engine<br/>• Physical Lockscreen Bypass<br/>• Nanobot Daemons & Offline Vault"]:::v23
     end
 
-    subgraph Production["⭐ Production v3.0 Milestone"]
+    subgraph Production["⭐ Production v3.0 & v4.0 Milestones"]
         direction TB
         V24["<b>Phase 18 (v2.4 Delivered)</b><br/>• Google Stitch UI Studio M3<br/>• Apple HIG Doctor & Liquid Glass<br/>• Ekko Workflow Canvas & Sodu CI/CD<br/>• Multi-Viewport Visual Diffing"]:::v24
         V25["<b>Phase 19 (v2.5 Delivered)</b><br/>• Enterprise MCP Mesh (Postman/GH/Apify)<br/>• Universal 7-CLI Gateway<br/>• WASM Sandboxed Plugin Runtime<br/>• Forensic Mutation Digest Guard"]:::v25
-        V30["<b>Phase 20 (v3.0.0 Production Gold)</b><br/>• Yaklang HackSkills Suite<br/>• Computer-Use GUI Operator<br/>• Non-Destructive Exploit PoC Chaining<br/>• 322 Tools • 526 Passing Tests • Seal"]:::v30
+        V30["<b>Phase 20 (v3.0.0 Delivered)</b><br/>• Yaklang HackSkills Suite<br/>• Computer-Use GUI Operator<br/>• Non-Destructive Exploit PoC Chaining<br/>• 322 Tools • 526 Passing Tests"]:::v30
+        V40["<b>Phase 21 (v4.0.0 Production)</b><br/>• RAA Studio Web UI & Setup Wizard<br/>• Telegram/WhatsApp Mobile Agent & Cadence<br/>• Self-Evolving Recipes, Vault & MCP Mesh<br/>• Wireless ADB, UAD Debloat & TV Studio<br/>• 379 Tools • 23 Skills • 741 Passing Tests"]:::v40
     end
 
     Baseline --> Expansion --> Production
@@ -783,7 +785,8 @@ RAA coordinates **23 new specialized AI subagents**, expanding total active suba
 | **Milestone 17** | `v2.3.0` | Kuna Native Rust & RetDec LLVM, Swift Metadata, REA GDB/MI Sessions & Headless Decompiler Bridges | Kuna and RetDec decompile native libraries; Swift sections parsed; persistent GDB/MI3 sessions and headless Rizin/Ghidra bridges operational; 525 passing tests. |
 | **Milestone 18** | `v2.4.0` | Google Stitch UI Studio, Craft Anything Clean-Room Spec & Multi-Viewport Layout Matcher | `stitch_ui_modernize`, `clean_room_spec_extract`, `ui_multi_viewport_match`, and `db_sqlite_forensic_extract` pass; 565 passing tests. |
 | **Milestone 19** | `v2.5.0` | Postman, GitHub, Playwright, Apify MCP Mesh, WASM Sandbox & Forensic Mutation Guardrails | Postman MCP executes automated test collection; WASM plugin sandbox enforced; mutation SHA-256 digests verified; 590 passing tests. |
-| **Milestone 20** | `v3.0.0 Production` | Yaklang HackSkills Suite, Computer-Use Agent, SkillNet Gym & Full System Verification | HackSkills playbooks execute against target apps; SkillNet benchmarks pass; 324 tools verified; 620+ passing tests; zero lint errors. |
+| **Milestone 20** | `v3.0.0` | Yaklang HackSkills Suite, Computer-Use Agent, SkillNet Gym & Full System Verification | HackSkills playbooks execute against target apps; SkillNet benchmarks pass; 322 tools verified; 526 passing tests; zero lint errors. |
+| **Milestone 21** | `v4.0.0 Production` | RAA Studio Web UI & Setup Wizard, Two-Way Telegram/WhatsApp Mobile Agent, Cadence Engine, Self-Evolving Recipes, Zero-Knowledge Vault & Prompt Shield, External MCP Mesh, Wireless ADB Gateway, Rootless UAD Debloat & Android TV 10-Foot Studio | First-time Setup UI auto-launches & gates tabs until wizard completion; mobile channels deliver APK builds; wireless ADB & TV Studio Compose M3 pass; 379 tools, 23 skills, 18 agents, 345 CLI commands, and 741 passing tests. |
 
 ---
 
@@ -802,7 +805,7 @@ RAA coordinates **23 new specialized AI subagents**, expanding total active suba
 |  v2.4.0     | Phase 18    | 300 Tools  | 565 Tests   | Clean-Room Spec, Multi-Viewport UI Match   |
 |  v2.5.0     | Phase 19    | 312 Tools  | 590 Tests   | Enterprise MCP, WASM Sandbox & Mutation Guard|
 |  v3.0.0     | Phase 20    | 322 Tools  | 526 Tests   | Autonomous Offensive Operations & SkillNet |
-|  v4.0.0     | Phase 21    | 377 Tools  | 660+ Tests  | Setup UI, Mobile Agent, Cadence, Evolution, MCP Mesh, Wireless & TV Studio |
+|  v4.0.0     | Phase 21    | 379 Tools  | 741 Tests   | Setup UI, Mobile Agent, Cadence, Evolution, MCP Mesh, Wireless, UAD & TV Studio |
 +---------------------------------------------------------------------------------------------------+
 ```
 

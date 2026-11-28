@@ -739,15 +739,15 @@ SETUP_HTML = """<!DOCTYPE html>
     <!-- Navigation Tabs -->
     <nav id="mainNav" class="glass-panel rounded-2xl p-2 flex flex-wrap items-center gap-1 border border-white/10 text-xs font-medium no-scrollbar shadow-sm">
       <button onclick="switchTab('wizard')" id="tab-wizard" class="tab-btn px-2.5 py-1.5 rounded-lg text-emerald-400 tab-active transition whitespace-nowrap text-xs font-semibold">🌟 Setting Wizard</button>
-      <button onclick="switchTab('workspace')" id="tab-workspace" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🌐 Workspace</button>
-      <button onclick="switchTab('tools')" id="tab-tools" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🛠️ Tools</button>
-      <button onclick="switchTab('channels')" id="tab-channels" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📱 Mobile Channels</button>
-      <button onclick="switchTab('wifi')" id="tab-wifi" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📶 Wi-Fi Devices</button>
-      <button onclick="switchTab('mesh')" id="tab-mesh" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🔌 MCP Mesh</button>
-      <button onclick="switchTab('skills')" id="tab-skills" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🧩 Skills</button>
-      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📺 TV Studio</button>
-      <button onclick="switchTab('security')" id="tab-security" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🛡️ Vault &amp; Shield</button>
-      <button onclick="switchTab('config')" id="tab-config" class="tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap inline-flex items-center gap-2 text-xs font-semibold"><span>⚙️ Config Editor</span><span class="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">JSON Live</span></button>
+      <button onclick="switchTab('workspace')" id="tab-workspace" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🌐 Workspace</button>
+      <button onclick="switchTab('tv')" id="tab-tv" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📺 TV Studio</button>
+      <button onclick="switchTab('mesh')" id="tab-mesh" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🔌 MCP Mesh</button>
+      <button onclick="switchTab('tools')" id="tab-tools" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🛠️ Tools</button>
+      <button onclick="switchTab('skills')" id="tab-skills" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🧩 Skills</button>
+      <button onclick="switchTab('wifi')" id="tab-wifi" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📶 Wi-Fi Devices</button>
+      <button onclick="switchTab('channels')" id="tab-channels" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">📱 Mobile Channels</button>
+      <button onclick="switchTab('security')" id="tab-security" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold">🛡️ Vault &amp; Shield</button>
+      <button onclick="switchTab('config')" id="tab-config" class="tab-btn wizard-gated hidden px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap inline-flex items-center gap-2 text-xs font-semibold"><span>⚙️ Config Editor</span><span class="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 whitespace-nowrap">JSON Live</span></button>
     </nav>
 
     <!-- Main Container -->
@@ -1691,13 +1691,14 @@ SETUP_HTML = """<!DOCTYPE html>
       {
         num: 2,
         title: "Reversing Engine Toolchain",
-        desc: "Download and configure external engines with 1-click download, GitHub repo, or custom binary paths.",
+        desc: "Choose Minimal, Core, or custom tools to download with 1-click provisioning.",
         render: () => {
-          const coreIds = ['jadx', 'apktool', 'platform-tools', 'ghidra'];
+          const coreIds = ['jadx', 'apktool', 'platform-tools', 'uber-apk-signer', 'ghidra'];
           const fallbackMeta = {
             'jadx': { display_name: 'JADX', version: 'v1.5.0', link: 'https://github.com/skylot/jadx', linkText: 'GitHub ↗', approx_size_mb: 42.5 },
             'apktool': { display_name: 'Apktool', version: 'v2.10.0', link: 'https://apktool.org/', linkText: 'Site ↗', approx_size_mb: 22.0 },
             'platform-tools': { display_name: 'Platform-Tools', version: 'ADB/AAPT2', link: 'https://developer.android.com/tools/releases/platform-tools', linkText: 'Google ↗', approx_size_mb: 16.5 },
+            'uber-apk-signer': { display_name: 'Uber APK Signer', version: 'v1.3.0', link: 'https://github.com/patrickfav/uber-apk-signer', linkText: 'GitHub ↗', approx_size_mb: 8.5 },
             'ghidra': { display_name: 'Ghidra', version: 'ARM64 Decompiler', link: 'https://ghidra-sre.org/', linkText: 'NSA ↗', approx_size_mb: 395.0 }
           };
           const cardsHtml = coreIds.map(id => {
@@ -1707,14 +1708,18 @@ SETUP_HTML = """<!DOCTYPE html>
             const title = cached ? cached.display_name : fb.display_name;
             const sub = cached ? ('v' + cached.version) : fb.version;
             const sizeMb = cached ? (cached.approx_size_mb || fb.approx_size_mb) : fb.approx_size_mb;
+            const isChecked = wizardSelectedTools.has(id) ? 'checked' : '';
             return `
               <div id="wizCard-${id}" class="glass-panel p-3.5 rounded-lg border border-white/10 space-y-2.5">
                 <div class="flex justify-between items-center gap-2">
-                  <div class="min-w-0">
-                    <b class="text-white">${title}</b>
-                    <span class="text-slate-400 ml-1">${sub}</span>
-                    <a href="${fb.link}" target="_blank" class="text-cyan-400 hover:underline ml-1.5">${fb.linkText}</a>
-                  </div>
+                  <label class="flex items-center gap-2 min-w-0 cursor-pointer">
+                    <input type="checkbox" class="wiz-tool-chk accent-emerald-400 w-4 h-4 rounded" value="${id}" ${isChecked} onchange="toggleWizardTool('${id}', this.checked)">
+                    <div class="min-w-0">
+                      <b class="text-white">${title}</b>
+                      <span class="text-slate-400 ml-1">${sub}</span>
+                      <a href="${fb.link}" target="_blank" class="text-cyan-400 hover:underline ml-1.5">${fb.linkText}</a>
+                    </div>
+                  </label>
                   <div id="wizBtnArea-${id}" class="shrink-0">
                     ${isInstalled
                       ? `<span class="px-2.5 py-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded font-semibold">✓ Ready</span>`
@@ -1741,10 +1746,20 @@ SETUP_HTML = """<!DOCTYPE html>
           return `
             <div class="space-y-4">
               <div class="flex flex-wrap justify-between items-center gap-3 bg-slate-900/60 p-3 rounded-xl border border-white/10">
-                <span class="text-xs text-slate-300">Quickly provision all required decompilers and signing tools with real-time download progress.</span>
-                <button onclick="downloadTool('all')" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/20 transition">
-                  ⬇️ Download All Missing
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-slate-300 font-semibold">Tool Preset:</span>
+                  <button onclick="applyWizardToolPreset('minimal')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${wizardToolPreset === 'minimal' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-900 text-slate-400 border-white/10 hover:text-white'} transition">⚡ Minimal Tools (JADX + ADB)</button>
+                  <button onclick="applyWizardToolPreset('core')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${wizardToolPreset === 'core' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : 'bg-slate-900 text-slate-400 border-white/10 hover:text-white'} transition">🛠️ Core Toolchain</button>
+                  <button onclick="applyWizardToolPreset('full')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${wizardToolPreset === 'full' ? 'bg-violet-500/20 text-violet-300 border-violet-500/40' : 'bg-slate-900 text-slate-400 border-white/10 hover:text-white'} transition">🔥 Full (+Ghidra)</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="downloadSelectedWizardTools()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 text-xs font-semibold hover:bg-cyan-500/25 transition">
+                    ⬇️ Download Selected
+                  </button>
+                  <button onclick="downloadTool('all')" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold hover:bg-emerald-500/20 transition">
+                    ⬇️ Download All Missing
+                  </button>
+                </div>
               </div>
               <div id="wizGlobalDownloadBanner" class="hidden glass-panel p-3.5 rounded-xl border border-cyan-500/40 bg-slate-950/90 space-y-2">
                 <div class="flex justify-between items-center text-xs font-mono">
@@ -1795,22 +1810,74 @@ SETUP_HTML = """<!DOCTYPE html>
       },
       {
         num: 4,
-        title: "Self-Evolving Engine & Memory",
-        desc: "Enable continuous dynamic recipe learning and self-healing patches.",
-        render: () => `
-          <div class="glass-panel p-5 rounded-xl border border-white/10 space-y-3 text-xs">
-            <div class="flex items-center justify-between">
-              <div>
-                <b class="text-white text-sm">Dynamic Reverse-Engineering Recipes (Nod-style)</b>
-                <p class="text-slate-400">Automatically persist newly discovered unpacking routines to memory.</p>
+        title: "MCP Mesh, Skills & Memory",
+        desc: "Select and download MCP Mesh connectors and AI Agent Skills, and enable procedural memory.",
+        render: () => {
+          const mcpOptions = [
+            { id: 'filesystem', name: 'Filesystem MCP', desc: 'Safe workspace file access' },
+            { id: 'memory', name: 'Memory MCP', desc: 'Persistent knowledge graph' },
+            { id: 'github', name: 'GitHub MCP', desc: 'Repos, issues & PR intelligence' },
+            { id: 'playwright', name: 'Playwright MCP', desc: 'Browser & web UI automation' },
+            { id: 'rea', name: 'REA Bridge MCP', desc: 'Reverse-engineer-anything mesh' },
+            { id: 'mobile-mcp', name: 'Mobile MCP', desc: 'On-device UI & ADB control' }
+          ];
+          const skillOptions = [
+            { id: 'android-triage', name: 'android-triage', desc: 'Fast single-pass APK triage' },
+            { id: 'platform-check', name: 'platform-check', desc: 'Host & sidecar diagnostics' },
+            { id: 'raa-apk-triage', name: 'raa-apk-triage', desc: 'Manifest, permissions & entrypoints' },
+            { id: 'raa-source-reconstruct', name: 'raa-source-reconstruct', desc: 'Decompilation & AST recovery' },
+            { id: 'raa-ui-redesign', name: 'raa-ui-redesign', desc: 'Living Canvas Compose/RN synthesis' },
+            { id: 'raa-api-discovery', name: 'raa-api-discovery', desc: 'OpenAPI & Postman extraction' },
+            { id: 'raa-security-audit', name: 'raa-security-audit', desc: 'MASVS & secret scanning' }
+          ];
+          const mcpHtml = mcpOptions.map(m => `
+            <label class="flex items-start gap-2 p-2.5 rounded-lg bg-slate-900/70 border border-white/10 hover:border-cyan-400/50 cursor-pointer">
+              <input type="checkbox" class="wiz-mcp-chk accent-cyan-400 mt-0.5" value="${m.id}" ${wizardSelectedMcps.has(m.id) ? 'checked' : ''} onchange="toggleWizardMcp('${m.id}', this.checked)">
+              <div class="min-w-0">
+                <div class="font-semibold text-white">${m.name}</div>
+                <div class="text-[11px] text-slate-400">${m.desc}</div>
               </div>
-              <span class="text-emerald-400 font-bold">ACTIVE</span>
+            </label>
+          `).join('');
+          const skillsHtml = skillOptions.map(s => `
+            <label class="flex items-start gap-2 p-2.5 rounded-lg bg-slate-900/70 border border-white/10 hover:border-emerald-400/50 cursor-pointer">
+              <input type="checkbox" class="wiz-skill-chk accent-emerald-400 mt-0.5" value="${s.id}" ${wizardSelectedSkills.has(s.id) ? 'checked' : ''} onchange="toggleWizardSkill('${s.id}', this.checked)">
+              <div class="min-w-0">
+                <div class="font-semibold text-white font-mono">${s.name}</div>
+                <div class="text-[11px] text-slate-400">${s.desc}</div>
+              </div>
+            </label>
+          `).join('');
+          return `
+            <div class="space-y-4 text-xs">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="glass-panel p-4 rounded-xl border border-cyan-500/30 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <b class="text-white text-sm">🔌 MCP Mesh Connectors</b>
+                    <button onclick="downloadSelectedWizardMcps()" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 font-semibold hover:bg-cyan-500/25 transition">⬇️ Download Selected MCPs</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${mcpHtml}</div>
+                  <div id="wizMcpStatus" class="hidden text-[11px] p-2 rounded bg-slate-950 font-mono text-cyan-300"></div>
+                </div>
+                <div class="glass-panel p-4 rounded-xl border border-emerald-500/30 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <b class="text-white text-sm">🧩 Agent Skills</b>
+                    <button onclick="downloadSelectedWizardSkills()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 font-semibold hover:bg-emerald-500/25 transition">⬇️ Download Selected Skills</button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${skillsHtml}</div>
+                  <div id="wizSkillsStatus" class="hidden text-[11px] p-2 rounded bg-slate-950 font-mono text-emerald-300"></div>
+                </div>
+              </div>
+              <div class="glass-panel p-4 rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <b class="text-white text-sm">🧠 Self-Evolving Engine &amp; Procedural Memory</b>
+                  <p class="text-slate-400">Persist newly discovered unpacking routines to <span class="font-mono text-cyan-300">.raa-workspace/memory/MEMORY.md</span></p>
+                </div>
+                <span class="text-emerald-400 font-bold">ACTIVE</span>
+              </div>
             </div>
-            <div class="bg-slate-900/80 p-3 rounded-lg font-mono text-[11px] text-cyan-300">
-              .raa-workspace/memory/MEMORY.md
-            </div>
-          </div>
-        `
+          `;
+        }
       },
       {
         num: 5,
@@ -1948,7 +2015,121 @@ SETUP_HTML = """<!DOCTYPE html>
       }
     }
 
+    let wizardUnlocked = false;
+    let wizardToolPreset = 'minimal';
+    const wizardSelectedTools = new Set(['jadx', 'platform-tools']);
+    const wizardSelectedMcps = new Set(['filesystem', 'memory']);
+    const wizardSelectedSkills = new Set(['android-triage', 'platform-check']);
+
+    function setTabsUnlocked(unlocked) {
+      wizardUnlocked = !!unlocked;
+      document.querySelectorAll('.wizard-gated').forEach(btn => {
+        if (wizardUnlocked) {
+          btn.classList.remove('hidden');
+        } else {
+          btn.classList.add('hidden');
+        }
+      });
+    }
+
+    function applyWizardToolPreset(preset) {
+      wizardToolPreset = preset;
+      wizardSelectedTools.clear();
+      if (preset === 'minimal') {
+        ['jadx', 'platform-tools'].forEach(id => wizardSelectedTools.add(id));
+      } else if (preset === 'core') {
+        ['jadx', 'apktool', 'platform-tools', 'uber-apk-signer'].forEach(id => wizardSelectedTools.add(id));
+      } else {
+        ['jadx', 'apktool', 'platform-tools', 'uber-apk-signer', 'ghidra'].forEach(id => wizardSelectedTools.add(id));
+      }
+      updateWizardUI();
+    }
+
+    function toggleWizardTool(id, checked) {
+      if (checked) wizardSelectedTools.add(id);
+      else wizardSelectedTools.delete(id);
+    }
+
+    function toggleWizardMcp(id, checked) {
+      if (checked) wizardSelectedMcps.add(id);
+      else wizardSelectedMcps.delete(id);
+    }
+
+    function toggleWizardSkill(id, checked) {
+      if (checked) wizardSelectedSkills.add(id);
+      else wizardSelectedSkills.delete(id);
+    }
+
+    async function downloadSelectedWizardTools() {
+      const ids = Array.from(wizardSelectedTools);
+      if (ids.length === 0) {
+        showToast("Select at least one tool to download.", "warning");
+        return;
+      }
+      for (const id of ids) {
+        await downloadTool(id);
+      }
+      showToast("Selected tools download triggered.", "success");
+    }
+
+    async function downloadSelectedWizardMcps() {
+      const ids = Array.from(wizardSelectedMcps);
+      const statusEl = document.getElementById('wizMcpStatus');
+      if (ids.length === 0) {
+        showToast("Select at least one MCP connector.", "warning");
+        return;
+      }
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.innerText = `Provisioning ${ids.length} MCP connector(s)...`;
+      }
+      let ok = 0;
+      for (const name of ids) {
+        try {
+          const res = await fetch('/api/setup/mesh/download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+          });
+          const data = await res.json();
+          if (data.status === 'success' || data.status === 'ok' || data.downloaded) ok++;
+        } catch (e) {}
+      }
+      if (statusEl) statusEl.innerText = `✓ Processed ${ok}/${ids.length} MCP connector(s).`;
+      showToast(`Processed ${ids.length} MCP connector(s).`, "success");
+    }
+
+    async function downloadSelectedWizardSkills() {
+      const ids = Array.from(wizardSelectedSkills);
+      const statusEl = document.getElementById('wizSkillsStatus');
+      if (ids.length === 0) {
+        showToast("Select at least one skill to download.", "warning");
+        return;
+      }
+      if (statusEl) {
+        statusEl.classList.remove('hidden');
+        statusEl.innerText = `Installing ${ids.length} skill(s)...`;
+      }
+      let ok = 0;
+      for (const skill_id of ids) {
+        try {
+          const res = await fetch('/api/setup/skills/install', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ skill_id, destination: '.raa-workspace/skills' })
+          });
+          const data = await res.json();
+          if (data.status === 'success') ok++;
+        } catch (e) {}
+      }
+      if (statusEl) statusEl.innerText = `✓ Installed ${ok}/${ids.length} skill(s) to .raa-workspace/skills.`;
+      showToast(`Installed ${ok}/${ids.length} skill(s).`, "success");
+    }
+
     function switchTab(tabId) {
+      if (!wizardUnlocked && tabId !== 'wizard') {
+        tabId = 'wizard';
+      }
       updateProfileDropdownVisibility(tabId);
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.className = 'tab-btn px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition whitespace-nowrap text-xs font-semibold';
@@ -2010,8 +2191,17 @@ SETUP_HTML = """<!DOCTYPE html>
           confirmText: "🚀 Finish & Launch",
           confirmClass: "bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-bold",
           onConfirm: () => {
-            showToast("✨ RAA v4.0.0 Setup Complete! Configuration saved successfully.", "success");
-            switchTab('tools');
+            fetch('/api/setup/complete', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ profile: selectedPersona || 'core' })
+            })
+              .catch(() => {})
+              .finally(() => {
+                setTabsUnlocked(true);
+                showToast("✨ RAA v4.0.0 Setup Complete! All studio tabs unlocked.", "success");
+                switchTab('tools');
+              });
           }
         });
       }
@@ -2035,10 +2225,12 @@ SETUP_HTML = """<!DOCTYPE html>
           fetch('/api/setup/skip', { method: 'POST' })
             .then(r => r.json())
             .then(data => {
+              setTabsUnlocked(true);
               showToast("⏭️ " + (data.message || "Setup marked as skipped. Pure-Python fallbacks active."), "info");
               switchTab('tools');
             })
             .catch(() => {
+              setTabsUnlocked(true);
               showToast("⏭️ Setup marked as skipped. Pure-Python fallbacks active.", "info");
               switchTab('tools');
             });
@@ -5094,13 +5286,23 @@ SETUP_HTML = """<!DOCTYPE html>
     initTheme();
     updateWizardUI();
     loadActiveProfile();
-    (function restoreSavedTab() {
+    (async function restoreSavedTab() {
       const validTabs = ['wizard', 'workspace', 'tools', 'channels', 'wifi', 'mesh', 'skills', 'tv', 'security', 'config'];
-      let savedTab = 'wizard';
+      let unlocked = false;
       try {
-        const raw = localStorage.getItem('raa_active_tab');
-        if (raw && validTabs.includes(raw)) savedTab = raw;
+        const res = await fetch('/api/setup/status');
+        const st = await res.json();
+        unlocked = !!(st.wizard_completed || st.skipped);
       } catch (e) {}
+      setTabsUnlocked(unlocked);
+
+      let savedTab = 'wizard';
+      if (unlocked) {
+        try {
+          const raw = localStorage.getItem('raa_active_tab');
+          if (raw && validTabs.includes(raw)) savedTab = raw;
+        } catch (e) {}
+      }
       updateProfileDropdownVisibility(savedTab);
       if (savedTab !== 'wizard') {
         switchTab(savedTab);
@@ -5910,6 +6112,21 @@ async def setup_workspace_runtimes_endpoint() -> dict[str, Any]:
         ),
     ]
     return {"runtimes": runtimes}
+
+
+class CompleteWizardBody(BaseModel):
+    profile: str | None = None
+
+
+@router.post("/api/setup/complete")
+async def setup_complete(
+    request: Request, body: CompleteWizardBody | None = None
+) -> dict[str, Any]:
+    runtime = getattr(request.app.state, "runtime", None)
+    profile = body.profile if body else None
+    if runtime and hasattr(runtime, "tool_manager"):
+        return cast("dict[str, Any]", runtime.tool_manager.complete_wizard(profile=profile))
+    return {"status": "success", "wizard_completed": True}
 
 
 @router.post("/api/setup/skip")

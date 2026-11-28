@@ -2649,6 +2649,30 @@ def skill_install(
     )
 
 
+def _ensure_setup_ui_background(runtime: Runtime) -> None:
+    """Start the Setup & Tool Manager Web UI in a background daemon thread on first run."""
+    import uvicorn
+
+    from raa.api.app import create_app
+
+    target_host = runtime.settings.api_host
+    target_port = runtime.settings.setup_port
+    setup_url = f"http://{target_host}:{target_port}/setup"
+
+    if not _is_port_open(target_host, target_port):
+        config = uvicorn.Config(
+            create_app(runtime),
+            host=target_host,
+            port=target_port,
+            log_level="warning",
+        )
+        server = uvicorn.Server(config)
+        thread = threading.Thread(target=server.run, daemon=True, name="raa-setup-ui")
+        thread.start()
+
+    threading.Timer(0.8, webbrowser.open, args=(setup_url,)).start()
+
+
 @serve_app.command("mcp")
 def serve_mcp(
     ctx: typer.Context,
@@ -2661,6 +2685,18 @@ def serve_mcp(
     state = _state(ctx)
     runtime = _runtime(state)
     profile = _profile(state.profile or runtime.settings.profile)
+
+    tm_status = runtime.tool_manager.get_status() if hasattr(runtime, "tool_manager") else {}
+    needs_setup = not tm_status.get("wizard_completed", False) and not tm_status.get(
+        "skipped", False
+    )
+    if (
+        needs_setup
+        and runtime.settings.setup_auto_launch
+        and not os.environ.get("PYTEST_CURRENT_TEST")
+    ):
+        _ensure_setup_ui_background(runtime)
+
     if transport == "stdio":
         asyncio.run(_run_stdio(runtime, profile))
         return

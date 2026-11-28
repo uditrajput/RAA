@@ -65,74 +65,45 @@ RAA ingests **APK**, **AAB** (Android App Bundle), **APKS**, **XAPK**, **IPA** (
 The RAA engine operates as an end-to-end analytical pipeline, seamlessly transitioning from container ingestion to autonomous offensive intelligence:
 
 ```mermaid
-flowchart TB
-    subgraph S_INGEST["📥 1. Multi-Platform Container Ingestion"]
-        direction LR
-        I1["📱 Android APK • AAB • APKS • XAPK"]
-        I2["🍎 Apple iOS IPA & Mach-O 64"]
-        I3["🌸 HarmonyOS HAP & ArkTS Panda ABC"]
-        I4["📦 Native ELF .so & WebAssembly WASM"]
+flowchart LR
+    subgraph S1["1. Multi-Platform Ingest"]
+        direction TB
+        I1["📱 Mobile Containers\nAPK • AAB • APKS • XAPK • IPA • HAP"]
+        I2["📦 Binaries & Bytecode\nELF .so • Mach-O • ArkTS • WASM"]
     end
 
-    subgraph S_CORE["⚡ 2. Deep Reverse Engineering Core"]
-        direction LR
-        C1["🔍 JADX & Ghidra Tier-1 Engines"]
-        C2["🕸️ Control-Flow Graphs & AST Recovery"]
-        C3["🦀 Kuna Native Rust & RetDec LLVM"]
-        C4["⚙️ Dalvik Bytecode & Smali Disassembly"]
+    subgraph S2["2. Decompilation & Runtimes"]
+        direction TB
+        C1["🔍 Multi-Engine Core\nJADX • Ghidra • Kuna • RetDec • Smali"]
+        C2["🧩 Hybrid Frameworks\nFlutter • Hermes RN • IL2CPP • .NET"]
     end
 
-    subgraph S_HYBRID["🧩 3. Hybrid Frameworks & Runtimes"]
-        direction LR
-        H1["💙 Flutter BoringSSL TLS & Dart Strings"]
-        H2["⚛️ React Native Hermes Bytecode v96"]
-        H3["🎮 Unity IL2CPP C# Metadata Prototypes"]
-        H4["🔷 .NET Xamarin Assembly Inspector"]
+    subgraph S3["3. Synthesis & Dynamic Ops"]
+        direction TB
+        U1["🎨 Living Canvas UI\nAX-Tree -> Compose & React Native"]
+        A1["🌐 API Intelligence\nAST & Traffic -> OpenAPI 3.1 / Postman"]
+        D1["🚀 Dynamic & Rebuild\nFrida • Wi-Fi ADB • 16KB Align & Sign"]
     end
 
-    subgraph S_STUDIO["🎨 4. Living Canvas & API Studio"]
-        direction LR
-        U1["📸 Runtime ADB & UIAutomator Capture"]
-        U2["🧩 8pt M3 Jetpack Compose & React Native"]
-        A1["🌐 Network Client AST & Endpoint Discovery"]
-        A2["📜 OpenAPI 3.1 & Postman v2.1 Synthesis"]
+    subgraph S4["4. Autonomous Ops & Trust"]
+        direction TB
+        W1["🤖 41-Agent Swarm\nPaperclip Budgets • Computer-Use GUI"]
+        W2["🛡️ Zero-Trust Deliverables\nMASVS Audit • PoCs • CycloneDX SBOM"]
     end
 
-    subgraph S_DYN["🚀 5. Dynamic Fleet & Controlled Rebuild"]
-        direction LR
-        D1["💉 Frida Script Injection & Gadget ELF"]
-        D2["📡 Wireless ADB Fleet & BLE GATT Sniffer"]
-        R1["✍️ Bytecode Live Patching & 16KB Align"]
-        R2["🔏 RFC v1/v2/v3 Signing & Gatekeeper"]
-    end
+    S1 ==> S2
+    S2 ==> S3
+    S3 ==> S4
 
-    subgraph S_OPS["🛡️ 6. Autonomous Swarms & Offensive Ops"]
-        direction LR
-        W1["🤖 41-Agent Mesh & Paperclip Token Budgets"]
-        W2["⚔️ Computer-Use GUI (Ghidra, IDA, Burp)"]
-        W3["🧪 Non-Destructive Exploit PoC Chaining"]
-        W4["🔐 CycloneDX 1.5 SBOM & Tamper Seal"]
-    end
+    classDef s1 fill:#0A192F,stroke:#00B0FF,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef s2 fill:#002B20,stroke:#00E676,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef s3 fill:#3E1E00,stroke:#FF9100,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef s4 fill:#33000F,stroke:#FF1744,stroke-width:2px,color:#FFFFFF,font-weight:bold;
 
-    S_INGEST ==> S_CORE
-    S_CORE ==> S_HYBRID
-    S_HYBRID ==> S_STUDIO
-    S_STUDIO ==> S_DYN
-    S_DYN ==> S_OPS
-
-    classDef ingest fill:#0A192F,stroke:#00B0FF,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-    classDef core fill:#002B20,stroke:#00E676,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-    classDef hybrid fill:#1A0033,stroke:#D500F9,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-    classDef studio fill:#3E1E00,stroke:#FF9100,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-    classDef dyn fill:#00331A,stroke:#00C853,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-    classDef ops fill:#33000F,stroke:#FF1744,stroke-width:2px,color:#FFFFFF,font-weight:bold;
-
-    class I1,I2,I3,I4 ingest;
-    class C1,C2,C3,C4 core;
-    class H1,H2,H3,H4 hybrid;
-    class U1,U2,A1,A2 studio;
-    class D1,D2,R1,R2 dyn;
-    class W1,W2,W3,W4 ops;
+    class I1,I2 s1;
+    class C1,C2 s2;
+    class U1,A1,D1 s3;
+    class W1,W2 s4;
 ```
 
 ### 📊 Capabilities Matrix
@@ -749,6 +720,7 @@ All in-depth architectural guides, full capability matrices, CLI references, and
 | 🏢 **Deployment** | **[Enterprise Deployment Guide](docs/DEPLOYMENT.md)** | Production hardening, Docker sandboxing, multi-tenancy quotas, and air-gapped setups. |
 | 🔒 **Security** | **[Security Architecture & Threat Model](docs/SECURITY.md)** | STRIDE threat modeling, fail-closed policy engine, and SHA-256 audit trails. |
 | 🚀 **Setup** | **[Setup & Installation Guide](docs/SETUP_GUIDE.md)** | Step-by-step setup guide for MCP clients and analysis engines. |
+| 🖼️ **Web UI** | **[Setup UI Screenshots](docs/UI_SCREENSHOTS.md)** | Visual walkthrough of all 10 tabs in the RAA Setup & Tool Manager Web UI. |
 | ⚙️ **DevOps** | **[CI/CD Architecture](docs/devops/CI_CD_ARCHITECTURE.md)** | Automated testing, linting, and quality pipeline. |
 | 🛡️ **SAST** | **[Security Scanning & SAST](docs/devops/SECURITY_SCANNING.md)** | Semgrep, CodeQL, and dependency vulnerability scanning. |
 | 🔄 **Workflow** | **[Contribution Workflow](docs/devops/CONTRIBUTION_WORKFLOW.md)** | Git flow, branch protection, and PR guidelines. |
