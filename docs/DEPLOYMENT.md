@@ -82,7 +82,9 @@ All tool executions across CLI, REST, and MCP surfaces are recorded in an append
 
 ### Hash Chaining Mechanism
 Each record is cryptographically linked to the previous entry:
-$$\text{record\_hash} = \text{SHA-256}(\text{prev\_hash} \parallel ":" \parallel \text{canonical\_payload})$$
+```text
+record_hash = SHA-256(prev_hash || ":" || canonical_payload)
+```
 
 - **Genesis Anchor:** Initial entry anchors to 64 zeros (`0000...0000`).
 - **Zero Raw Secret Exposure:** Argument values are never stored raw; only canonical parameter keys and a SHA-256 digest of arguments are recorded.
