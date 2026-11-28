@@ -53,8 +53,8 @@ flowchart TD
     Path -->|Multi-Agent Swarms & Skills| Agents["🤖 AGENTS_AND_SKILLS.md"]:::core
     Path -->|Strategic Roadmap v1-v3| Road["🚀 ROADMAP.md"]:::core
     
-    Path -->|Complete CLI Reference (345 Cmds)| CLI["💻 CLI_REFERENCE.md"]:::ref
-    Path -->|Tool Matrix (379 Tools)| Matrix["🛠️ TOOLS_INTEGRATION.md"]:::ref
+    Path -->|Complete CLI Reference - 345 Cmds| CLI["💻 CLI_REFERENCE.md"]:::ref
+    Path -->|Tool Matrix - 379 Tools| Matrix["🛠️ TOOLS_INTEGRATION.md"]:::ref
     
     Path -->|Threat Model & Audit Logs| Sec["🔒 SECURITY.md"]:::sec
     Path -->|Enterprise Deployment & Sandboxing| Deploy["🏢 DEPLOYMENT.md"]:::sec
