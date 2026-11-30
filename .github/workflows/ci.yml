@@ -247,31 +247,45 @@ jobs:
           /tmp/smoke-venv/bin/python -m pip install dist/*.whl
 
           /tmp/smoke-venv/bin/python - <<'PY'
-          import pathlib, zipfile
+          import json, pathlib, subprocess, zipfile
           from tests.axml_builder import build_sample_manifest
           from tests.arsc_builder import build_sample_resource_table
           from tests.dex_builder import build_sample_dex
 
-          apk = pathlib.Path("/tmp/smoke-sample.apk")
+          workspace = pathlib.Path("/tmp/smoke-workspace")
+          workspace.mkdir(parents=True, exist_ok=True)
+          apk = workspace / "smoke-sample.apk"
           with zipfile.ZipFile(apk, "w") as zf:
               zf.writestr("AndroidManifest.xml", build_sample_manifest())
               zf.writestr("resources.arsc", build_sample_resource_table())
               zf.writestr("classes.dex", build_sample_dex())
           print("Created sample APK:", apk)
-          PY
 
-          WORKSPACE="/tmp/smoke-workspace"
-          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" init --no-ui
-          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json doctor
+          raa = "/tmp/smoke-venv/bin/raa"
 
-          PROJECT_ID=$(/tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json project create smoke-project | /tmp/smoke-venv/bin/python -c "import json, sys; print(json.load(sys.stdin)['data']['id'])")
-          ARTIFACT_ID=$(/tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json artifact ingest "$PROJECT_ID" /tmp/smoke-sample.apk | /tmp/smoke-venv/bin/python -c "import json, sys; print(json.load(sys.stdin)['data']['id'])")
-          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json analyze "$PROJECT_ID" "$ARTIFACT_ID" > /tmp/smoke-report.json
+          def run_raa(*args: str) -> str:
+              res = subprocess.run(
+                  [raa, "--workspace", str(workspace), *args],
+                  capture_output=True,
+                  text=True,
+              )
+              if res.returncode != 0:
+                  print("STDOUT:", res.stdout)
+                  print("STDERR:", res.stderr)
+                  raise SystemExit(res.returncode)
+              return res.stdout
 
-          /tmp/smoke-venv/bin/python - <<'PY'
-          import json
-          with open("/tmp/smoke-report.json", encoding="utf-8") as f:
-              payload = json.load(f)
+          run_raa("init", "--no-ui")
+          doc = json.loads(run_raa("--json", "doctor"))
+          assert doc["data"]["ok"] is True, doc
+
+          proj = json.loads(run_raa("--json", "project", "create", "smoke-project"))
+          project_id = proj["data"]["id"]
+
+          art = json.loads(run_raa("--json", "artifact", "ingest", project_id, str(apk)))
+          artifact_id = art["data"]["id"]
+
+          payload = json.loads(run_raa("--json", "analyze", project_id, artifact_id))
           assert payload["job"]["status"] == "completed", payload["job"]
           assert payload["report"]["data"]["summary"]["package"] == "com.example.demo"
           print("CLI smoke passed:", payload["report"]["data"]["summary"]["package"])
