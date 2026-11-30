@@ -121,7 +121,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download Release Candidate Artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b97566287e6c91b51178a3a3 # v4.3.0
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: release-candidate-artifacts
 
@@ -147,7 +147,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Download Release Candidate Artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b97566287e6c91b51178a3a3 # v4.3.0
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: release-candidate-artifacts
 
