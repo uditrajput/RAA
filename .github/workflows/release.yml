@@ -3,13 +3,13 @@ name: Release
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - "v*.*.*"
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.0.0)'
+        description: "Release tag (e.g. v4.0.0)"
         required: true
-        default: 'v2.0.0'
+        default: "v4.0.0"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,10 +18,41 @@ concurrency:
 permissions:
   contents: write
   id-token: write
+  attestations: write
 
 jobs:
+  verify-eligible-source:
+    name: Verify eligible source, L0 and L1
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-env
+        with:
+          python-version: "3.11"
+          install-dev: "true"
+
+      - name: Verify L0 Lint and Format
+        run: |
+          python -m ruff format --check src tests
+          python -m ruff check src tests
+
+      - name: Run L1 Core Unit Tests
+        run: |
+          python -m pytest tests/test_cli.py \
+                           tests/test_containers.py \
+                           tests/test_manifest.py \
+                           tests/test_runtime.py \
+                           tests/test_workspace.py
+
   pre-release-check:
     name: pre-release-check
+    needs: [verify-eligible-source]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -38,11 +69,11 @@ jobs:
         run: |
           python -m pytest tests/test_production_e2e.py tests/test_mcp.py
 
-  build-and-release:
-    name: build-and-release
-    needs: pre-release-check
+  package:
+    name: package
+    needs: [pre-release-check]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,12 +102,65 @@ jobs:
           raa admin sbom --format cyclonedx > sbom/cyclonedx.json || echo "{}" > sbom/cyclonedx.json
           raa admin sbom --format spdx > sbom/spdx.json || echo "{}" > sbom/spdx.json
 
+      - name: Upload Release Candidate Artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate-artifacts
+          path: |
+            dist/
+            sbom/
+          retention-days: 7
+
+  l2-release-e2e:
+    name: L2 Release E2E
+    needs: [package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download Release Candidate Artifacts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-candidate-artifacts
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Run L2 E2E Against Installed Wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/l2-venv
+          /tmp/l2-venv/bin/python -m pip install --upgrade pip
+          /tmp/l2-venv/bin/python -m pip install dist/*.whl pytest pytest-asyncio
+          /tmp/l2-venv/bin/raa version
+          /tmp/l2-venv/bin/python -m pytest tests/test_production_e2e.py tests/test_mcp.py
+
+  attest-and-publish:
+    name: Attest and publish verified artifacts
+    needs: [package, l2-release-e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Release Candidate Artifacts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-candidate-artifacts
+
+      - name: Attest Build Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: |
             dist/*
-            dist/SHA256SUMS
             sbom/*
           generate_release_notes: true
           draft: false

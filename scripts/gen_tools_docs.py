@@ -7,8 +7,8 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from raa.runtime import build_registry
-from raa.version import __version__
+from raa.runtime import build_registry  # noqa: E402
+from raa.version import __version__  # noqa: E402
 
 dump_path = ROOT / "tools_dump.json"
 if dump_path.exists():
