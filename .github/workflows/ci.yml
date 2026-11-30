@@ -261,9 +261,21 @@ jobs:
           PY
 
           WORKSPACE="/tmp/smoke-workspace"
-          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" init --skip-setup
+          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" init --no-ui
           /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json doctor
-          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json analyze /tmp/smoke-sample.apk
+
+          PROJECT_ID=$(/tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json project create smoke-project | /tmp/smoke-venv/bin/python -c "import json, sys; print(json.load(sys.stdin)['data']['id'])")
+          ARTIFACT_ID=$(/tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json artifact ingest "$PROJECT_ID" /tmp/smoke-sample.apk | /tmp/smoke-venv/bin/python -c "import json, sys; print(json.load(sys.stdin)['data']['id'])")
+          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json analyze "$PROJECT_ID" "$ARTIFACT_ID" > /tmp/smoke-report.json
+
+          /tmp/smoke-venv/bin/python - <<'PY'
+          import json
+          with open("/tmp/smoke-report.json", encoding="utf-8") as f:
+              payload = json.load(f)
+          assert payload["job"]["status"] == "completed", payload["job"]
+          assert payload["report"]["data"]["summary"]["package"] == "com.example.demo"
+          print("CLI smoke passed:", payload["report"]["data"]["summary"]["package"])
+          PY
 
   unit-tests:
     name: unit-tests
