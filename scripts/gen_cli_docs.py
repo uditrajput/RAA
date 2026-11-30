@@ -7,11 +7,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import typer
+import typer  # noqa: E402
 
-from raa.cli.main import app
-from raa.runtime import build_registry
-from raa.version import PROTOCOL_VERSION, __version__
+from raa.cli.main import app  # noqa: E402
+from raa.runtime import build_registry  # noqa: E402
+from raa.version import PROTOCOL_VERSION, __version__  # noqa: E402
 
 
 def _introspect_cli() -> list[dict[str, str]]:
@@ -21,7 +21,9 @@ def _introspect_cli() -> list[dict[str, str]]:
         for c in cmd.registered_commands:
             name = c.name or (c.callback.__name__.replace("_", "-") if c.callback else "unknown")
             raw_help = c.help or (c.callback.__doc__ if c.callback else "") or ""
-            help_line = " ".join(line.strip() for line in raw_help.strip().splitlines() if line.strip())
+            help_line = " ".join(
+                line.strip() for line in raw_help.strip().splitlines() if line.strip()
+            )
             cmds.append({"command": f"{prefix} {name}", "help": help_line})
         for g in cmd.registered_groups:
             grp_name = g.name or (g.typer_instance.info.name if g.typer_instance else "group")
@@ -123,4 +125,6 @@ with out_path.open("w", encoding="utf-8") as out:
             out.write(f"| {cmd_code} | {help_text} |\n")
         out.write("\n")
 
-print(f"Generated docs/CLI_REFERENCE.md successfully ({len(cmds)} commands across {len(groups)} groups).")
+print(
+    f"Generated docs/CLI_REFERENCE.md successfully ({len(cmds)} commands across {len(groups)} groups)."
+)

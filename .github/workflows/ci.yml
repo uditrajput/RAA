@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "feature**"
   pull_request:
     branches:
       - main
@@ -17,8 +18,73 @@ permissions:
   contents: read
 
 jobs:
+  detect-changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      docs: ${{ steps.filter.outputs.docs }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_REF="${{ github.event.pull_request.base.sha }}"
+            HEAD_REF="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_REF="${{ github.event.before }}"
+            HEAD_REF="${{ github.sha }}"
+          fi
+
+          if [[ -z "$BASE_REF" || "$BASE_REF" == "0000000000000000000000000000000000000000" ]]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE_REF" "$HEAD_REF" || true)
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -qE '^(src/|tests/|pyproject\.toml|uv\.lock|\.github/workflows/ci\.yml|\.github/actions/)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(docs/|skills/|README\.md|RELEASES\.md)'; then
+            echo "docs=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(scripts/|\.github/workflows/ci\.yml)'; then
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "scripts=false" >> "$GITHUB_OUTPUT"
+          fi
+
   lint-and-format:
     name: lint-and-format
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,8 +105,58 @@ jobs:
         run: |
           python -m ruff check src tests
 
+  script-checks:
+    name: Script Checks
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.scripts == 'true' || needs.detect-changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-env
+        with:
+          python-version: "3.11"
+          install-dev: "true"
+
+      - name: Lint Python Scripts
+        run: |
+          python -m ruff check scripts/
+          python -m ruff format --check scripts/
+
+      - name: Validate Shell Scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in scripts/*.sh; do
+            echo "Checking $f..."
+            bash -n "$f"
+            if command -v shellcheck >/dev/null 2>&1; then
+              shellcheck "$f"
+            fi
+          done
+
+      - name: Validate PowerShell Scripts Syntax
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Get-ChildItem scripts/*.ps1 | ForEach-Object {
+            Write-Host "Parsing $($_.FullName)..."
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.ToString() }
+              exit 1
+            }
+          }
+
   build:
     name: build
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -70,8 +186,89 @@ jobs:
           path: dist/
           retention-days: 7
 
+  package-candidate-rehearsal:
+    name: Package candidate rehearsal
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b97566287e6c91b51178a3a3 # v4.3.0
+        with:
+          name: raa-dist-packages
+          path: dist/
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Rehearse wheel and sdist installation in isolated venv
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/rehearsal-whl
+          /tmp/rehearsal-whl/bin/python -m pip install --upgrade pip
+          /tmp/rehearsal-whl/bin/python -m pip install dist/*.whl
+          /tmp/rehearsal-whl/bin/raa version
+          /tmp/rehearsal-whl/bin/python -c "import raa; print('Wheel import OK:', raa.__file__)"
+
+          python -m venv /tmp/rehearsal-sdist
+          /tmp/rehearsal-sdist/bin/python -m pip install --upgrade pip
+          /tmp/rehearsal-sdist/bin/python -m pip install dist/*.tar.gz
+          /tmp/rehearsal-sdist/bin/raa version
+
+  cli-smoke:
+    name: CLI Smoke (Linux · APK sample)
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b97566287e6c91b51178a3a3 # v4.3.0
+        with:
+          name: raa-dist-packages
+          path: dist/
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Run CLI Smoke Test on Sample APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/python -m pip install --upgrade pip
+          /tmp/smoke-venv/bin/python -m pip install dist/*.whl
+
+          /tmp/smoke-venv/bin/python - <<'PY'
+          import pathlib, zipfile
+          from tests.axml_builder import build_sample_manifest
+          from tests.arsc_builder import build_sample_resource_table
+          from tests.dex_builder import build_sample_dex
+
+          apk = pathlib.Path("/tmp/smoke-sample.apk")
+          with zipfile.ZipFile(apk, "w") as zf:
+              zf.writestr("AndroidManifest.xml", build_sample_manifest())
+              zf.writestr("resources.arsc", build_sample_resource_table())
+              zf.writestr("classes.dex", build_sample_dex())
+          print("Created sample APK:", apk)
+          PY
+
+          WORKSPACE="/tmp/smoke-workspace"
+          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" init --skip-setup
+          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json doctor
+          /tmp/smoke-venv/bin/raa --workspace "$WORKSPACE" --json analyze /tmp/smoke-sample.apk
+
   unit-tests:
     name: unit-tests
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -115,6 +312,8 @@ jobs:
 
   integration-tests:
     name: integration-tests
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -154,3 +353,159 @@ jobs:
           name: integration-test-results
           path: reports/
           retention-days: 7
+
+  tests-macos:
+    name: Tests (macOS)
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-env
+        with:
+          python-version: "3.11"
+          install-dev: "true"
+
+      - name: Run Cross-Platform Core Tests on macOS
+        run: |
+          mkdir -p reports
+          python -m pytest tests/test_cli.py \
+                           tests/test_containers.py \
+                           tests/test_workspace.py \
+                           tests/test_runtime.py \
+                           tests/test_analysis_flow.py \
+                           --junitxml=reports/macos-test-results.xml
+
+      - name: Upload macOS test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-test-results
+          path: reports/
+          retention-days: 7
+
+  loader-fixtures:
+    name: loader-fixtures
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-env
+        with:
+          python-version: "3.11"
+          install-dev: "true"
+
+      - name: Run Container & Loader Fixture Tests
+        run: |
+          mkdir -p reports
+          python -m pytest tests/test_containers.py \
+                           tests/test_manifest.py \
+                           tests/test_resources.py \
+                           tests/test_inspection.py \
+                           --junitxml=reports/loader-fixtures-results.xml
+
+      - name: Upload loader fixture results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: loader-fixtures-results
+          path: reports/
+          retention-days: 7
+
+  decomp-corpus:
+    name: decomp-corpus
+    needs: [detect-changes]
+    if: ${{ needs.detect-changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: ./.github/actions/setup-env
+        with:
+          python-version: "3.11"
+          install-dev: "true"
+
+      - name: Run Decompilation & Engine Corpus Tests
+        run: |
+          mkdir -p reports
+          python -m pytest tests/test_dex.py \
+                           tests/test_engines.py \
+                           tests/test_engine_adapters.py \
+                           tests/test_frameworks.py \
+                           --junitxml=reports/decomp-corpus-results.xml
+
+      - name: Upload decomp corpus results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: decomp-corpus-results
+          path: reports/
+          retention-days: 7
+
+  ci-summary:
+    name: CI Summary
+    needs:
+      - detect-changes
+      - lint-and-format
+      - script-checks
+      - build
+      - package-candidate-rehearsal
+      - cli-smoke
+      - unit-tests
+      - integration-tests
+      - tests-macos
+      - loader-fixtures
+      - decomp-corpus
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Summarize CI Results
+        shell: bash
+        run: |
+          set -euo pipefail
+          FAILED=0
+          {
+            echo "## RAA CI Summary"
+            echo ""
+            echo "| Job | Result |"
+            echo "| :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          check_job() {
+            local name="$1"
+            local result="$2"
+            echo "| $name | \`$result\` |" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
+              FAILED=1
+            fi
+          }
+
+          check_job "Detect changes" "${{ needs.detect-changes.result }}"
+          check_job "lint-and-format" "${{ needs.lint-and-format.result }}"
+          check_job "Script Checks" "${{ needs.script-checks.result }}"
+          check_job "build" "${{ needs.build.result }}"
+          check_job "Package candidate rehearsal" "${{ needs.package-candidate-rehearsal.result }}"
+          check_job "CLI Smoke" "${{ needs.cli-smoke.result }}"
+          check_job "unit-tests" "${{ needs.unit-tests.result }}"
+          check_job "integration-tests" "${{ needs.integration-tests.result }}"
+          check_job "Tests (macOS)" "${{ needs.tests-macos.result }}"
+          check_job "loader-fixtures" "${{ needs.loader-fixtures.result }}"
+          check_job "decomp-corpus" "${{ needs.decomp-corpus.result }}"
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "One or more CI jobs failed."
+            exit 1
+          fi
