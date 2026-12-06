@@ -300,9 +300,13 @@ async def _platform_cross_target_compare(
 ) -> ToolOutcome:
     from raa.services.platform.cross_target_compare import compare_cross_targets
 
-    apk_path = _resolve_platform_input(ctx, args.android_apk_path) if args.android_apk_path else None
+    apk_path = (
+        _resolve_platform_input(ctx, args.android_apk_path) if args.android_apk_path else None
+    )
     ipa_path = _resolve_platform_input(ctx, args.ios_ipa_path) if args.ios_ipa_path else None
-    hap_path = _resolve_platform_input(ctx, args.harmony_hap_path) if args.harmony_hap_path else None
+    hap_path = (
+        _resolve_platform_input(ctx, args.harmony_hap_path) if args.harmony_hap_path else None
+    )
     res = compare_cross_targets(
         android_apk_path=apk_path,
         ios_ipa_path=ipa_path,

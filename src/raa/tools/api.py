@@ -171,9 +171,7 @@ class ApiSynthesizeSpecInput(ToolInput):
     include_headers: bool = Field(default=False, description="Whether to include custom headers.")
     format: str = Field(default="json", description="Output format: json, yaml.")
     title: str | None = Field(default=None, description="Optional OpenAPI info.title override.")
-    version: str | None = Field(
-        default=None, description="Optional OpenAPI info.version override."
-    )
+    version: str | None = Field(default=None, description="Optional OpenAPI info.version override.")
 
 
 class ApiExportPostmanInput(ToolInput):

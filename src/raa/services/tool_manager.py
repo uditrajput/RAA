@@ -1283,9 +1283,7 @@ class ToolManagerService:
         if name is not None:
             normalized = name.lower()
             if normalized not in registry:
-                raise ValueError(
-                    f"Unknown tool '{name}'. Supported tools: {list(registry.keys())}"
-                )
+                raise ValueError(f"Unknown tool '{name}'. Supported tools: {list(registry.keys())}")
             tools_to_add = [normalized]
         else:
             tools_to_add = list(registry.keys())

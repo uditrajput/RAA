@@ -17,9 +17,7 @@ from tests.conftest import make_apk
 
 def test_all_registered_tools_inherit_tool_input(runtime: Runtime) -> None:
     non_conforming = [
-        spec.name
-        for spec in runtime.registry.all()
-        if not issubclass(spec.input_model, ToolInput)
+        spec.name for spec in runtime.registry.all() if not issubclass(spec.input_model, ToolInput)
     ]
     assert non_conforming == []
 
@@ -68,9 +66,7 @@ async def test_platform_and_unpacking_paths_enforce_root_containment(tmp_path: P
         proj = await scoped_runtime.invoke("project_create", {"name": "UnpackScope"})
         project_id = proj.data["id"]
         apk = make_apk(allowed_dir / "sample.apk")
-        await scoped_runtime.invoke(
-            "artifact_ingest", {"project_id": project_id, "path": str(apk)}
-        )
+        await scoped_runtime.invoke("artifact_ingest", {"project_id": project_id, "path": str(apk)})
 
         with pytest.raises(PolicyDeniedError):
             await scoped_runtime.invoke(

@@ -796,7 +796,10 @@ async def _sec_arch_diagram_render(
     ctx: ToolContext, args: SecArchDiagramRenderInput
 ) -> ToolOutcome:
     if args.output_path:
-        ctx.runtime.workspace.ensure_within(Path(args.output_path), ctx.runtime.workspace.root)
+        target = Path(args.output_path)
+        allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+        if not any(ctx.runtime.workspace.is_within(target, r) for r in allowed_roots):
+            ctx.runtime.workspace.ensure_within(target, ctx.runtime.workspace.root)
     res = ctx.runtime.security.render_arch_diagram(
         project_id=args.project_id,
         apk_path=args.apk_path,

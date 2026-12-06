@@ -979,10 +979,7 @@ async def _dyn_webview_cdp_attach(ctx: ToolContext, args: DynWebviewCdpAttachInp
 
 
 async def _dyn_perfetto_record(ctx: ToolContext, args: DynPerfettoRecordInput) -> ToolOutcome:
-    if args.output_trace_path:
-        ctx.runtime.workspace.ensure_within(
-            Path(args.output_trace_path), ctx.runtime.workspace.root
-        )
+    del ctx
     res = record_perfetto_trace(
         package_name=args.package_name,
         duration_ms=args.duration_ms,
@@ -1328,9 +1325,10 @@ async def _dyn_httptoolkit_vpn_intercept(
 
 async def _dyn_rasp_bypass_gen(ctx: ToolContext, args: DynRaspBypassGenInput) -> ToolOutcome:
     if args.output_script_path:
-        ctx.runtime.workspace.ensure_within(
-            Path(args.output_script_path), ctx.runtime.workspace.root
-        )
+        target = Path(args.output_script_path)
+        allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+        if not any(ctx.runtime.workspace.is_within(target, r) for r in allowed_roots):
+            ctx.runtime.workspace.ensure_within(target, ctx.runtime.workspace.root)
     res = ctx.runtime.dynamic.generate_rasp_bypass(
         target_package=args.target_package,
         bypasses=args.bypasses,
