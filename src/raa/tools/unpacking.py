@@ -12,6 +12,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -20,7 +21,7 @@ from raa.registry.profiles import CORE
 # --- Input Models ---
 
 
-class UnpackExtractInput(BaseModel):
+class UnpackExtractInput(ToolInput):
     """Parameters to statically carve and extract embedded DEX or payload containers."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -30,7 +31,7 @@ class UnpackExtractInput(BaseModel):
     )
 
 
-class UnpackVerifyInput(BaseModel):
+class UnpackVerifyInput(ToolInput):
     """Parameters to verify structural integrity and completeness of a dumped DEX."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -41,7 +42,7 @@ class UnpackVerifyInput(BaseModel):
     )
 
 
-class DeobfuscateInput(BaseModel):
+class DeobfuscateInput(ToolInput):
     """Parameters to apply Dalvik deobfuscation transformations."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -60,7 +61,7 @@ class DeobfuscateInput(BaseModel):
     )
 
 
-class RetraceInput(BaseModel):
+class RetraceInput(ToolInput):
     """Parameters to parse ProGuard/R8 mapping files and translate symbols or stack traces."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")

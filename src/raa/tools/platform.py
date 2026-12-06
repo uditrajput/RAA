@@ -211,43 +211,50 @@ async def _mcp_tool_search(ctx: ToolContext, args: McpToolSearchInput) -> ToolOu
     return ToolOutcome(data=res)
 
 
+def _resolve_platform_input(ctx: ToolContext, raw_path: str) -> str:
+    candidate = raw_path
+    roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+    resolved = ctx.runtime.workspace.check_input_path(candidate, roots)
+    return str(resolved)
+
+
 async def _ios_ipa_inspect(ctx: ToolContext, args: IosIpaInspectInput) -> ToolOutcome:
-    del ctx
     from raa.services.platform.ios_inspector import inspect_ios_ipa
 
+    safe_path = _resolve_platform_input(ctx, args.ipa_path)
     res = inspect_ios_ipa(
-        ipa_path=args.ipa_path,
+        ipa_path=safe_path,
         extract_entitlements=args.extract_entitlements,
     )
     return ToolOutcome(data=res)
 
 
 async def _ios_macho_disassemble(ctx: ToolContext, args: IosMachoDisassembleInput) -> ToolOutcome:
-    del ctx
     from raa.services.platform.ios_inspector import disassemble_macho
 
+    safe_path = _resolve_platform_input(ctx, args.binary_path)
     res = disassemble_macho(
-        binary_path_or_bytes=args.binary_path,
+        binary_path_or_bytes=safe_path,
         deep_symbols=args.deep_symbols,
     )
     return ToolOutcome(data=res)
 
 
 async def _harmony_hap_inspect(ctx: ToolContext, args: HarmonyHapInspectInput) -> ToolOutcome:
-    del ctx
     from raa.services.platform.harmony_inspector import inspect_harmony_hap
 
-    res = inspect_harmony_hap(hap_path=args.hap_path)
+    safe_path = _resolve_platform_input(ctx, args.hap_path)
+    res = inspect_harmony_hap(hap_path=safe_path)
     return ToolOutcome(data=res)
 
 
 async def _harmony_abc_disassemble(
     ctx: ToolContext, args: HarmonyAbcDisassembleInput
 ) -> ToolOutcome:
-    del ctx
     from raa.services.platform.harmony_inspector import disassemble_harmony_abc
 
-    res = disassemble_harmony_abc(abc_path_or_bytes=args.abc_path)
+    safe_path = _resolve_platform_input(ctx, args.abc_path)
+    res = disassemble_harmony_abc(abc_path_or_bytes=safe_path)
     return ToolOutcome(data=res)
 
 
@@ -291,13 +298,19 @@ async def _warp_block_session_manage(
 async def _platform_cross_target_compare(
     ctx: ToolContext, args: PlatformCrossTargetCompareInput
 ) -> ToolOutcome:
-    del ctx
     from raa.services.platform.cross_target_compare import compare_cross_targets
 
+    apk_path = (
+        _resolve_platform_input(ctx, args.android_apk_path) if args.android_apk_path else None
+    )
+    ipa_path = _resolve_platform_input(ctx, args.ios_ipa_path) if args.ios_ipa_path else None
+    hap_path = (
+        _resolve_platform_input(ctx, args.harmony_hap_path) if args.harmony_hap_path else None
+    )
     res = compare_cross_targets(
-        android_apk_path=args.android_apk_path,
-        ios_ipa_path=args.ios_ipa_path,
-        harmony_hap_path=args.harmony_hap_path,
+        android_apk_path=apk_path,
+        ios_ipa_path=ipa_path,
+        harmony_hap_path=hap_path,
     )
     return ToolOutcome(data=res)
 

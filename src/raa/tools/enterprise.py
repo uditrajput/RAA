@@ -21,6 +21,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from raa.errors import InvalidArgumentsError
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
@@ -224,8 +225,14 @@ async def _binary_byte_search_entropy(
 async def _forensic_mutation_digest_guard(
     ctx: ToolContext, args: ForensicMutationDigestGuardInput
 ) -> ToolOutcome:
-    pre_bytes = bytes.fromhex(args.pre_data_hex)
-    post_bytes = bytes.fromhex(args.post_data_hex)
+    try:
+        pre_bytes = bytes.fromhex(args.pre_data_hex)
+        post_bytes = bytes.fromhex(args.post_data_hex)
+    except ValueError as exc:
+        raise InvalidArgumentsError(
+            f"Invalid hexadecimal byte payload: {exc}",
+            hint="Provide valid hex-encoded strings for pre_data_hex and post_data_hex.",
+        ) from exc
     res = ctx.runtime.enterprise.verify_mutation_digest(
         file_path=args.file_path,
         pre_data=pre_bytes,

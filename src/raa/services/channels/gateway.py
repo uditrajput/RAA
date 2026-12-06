@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from raa.errors import InvalidArgumentsError
 from raa.services.channels.guard import DomainIntentGuard
 from raa.services.channels.telegram import TelegramChannelDriver
 from raa.services.channels.whatsapp import WhatsAppChannelDriver
@@ -390,7 +391,9 @@ class ChannelGatewayService:
         elif action == "list":
             return {"status": "success", "channel": channel, "whitelist": data.get(channel, [])}
         else:
-            raise ValueError(f"Unknown whitelist action '{action}'. Use add, remove, or list.")
+            raise InvalidArgumentsError(
+                f"Unknown whitelist action '{action}'. Use add, remove, or list."
+            )
 
     def is_authorized(self, channel: str, sender_id: str) -> bool:
         data = self._load_whitelist()
@@ -446,7 +449,9 @@ class ChannelGatewayService:
                     return self.whatsapp.send_live_message(recipient=recipient, text=text)
             return self.whatsapp.send_message(recipient=recipient, text=text)
         else:
-            raise ValueError(f"Unsupported channel '{channel}'. Supported: telegram, whatsapp.")
+            raise InvalidArgumentsError(
+                f"Unsupported channel '{channel}'. Supported: telegram, whatsapp."
+            )
 
     def deliver_apk(
         self, channel: str, recipient: str, apk_path: str, caption: str = ""
@@ -475,7 +480,9 @@ class ChannelGatewayService:
                 recipient=recipient, file_path=apk_path, caption=caption
             )
         else:
-            raise ValueError(f"Unsupported channel '{channel}'. Supported: telegram, whatsapp.")
+            raise InvalidArgumentsError(
+                f"Unsupported channel '{channel}'. Supported: telegram, whatsapp."
+            )
 
     def _load_json_list(self, path: Path) -> list[dict[str, Any]]:
         try:
@@ -1264,7 +1271,9 @@ class ChannelGatewayService:
         elif channel == "whatsapp":
             return self.whatsapp.test_ping(recipient=target)
         else:
-            raise ValueError(f"Unsupported channel '{channel}'. Supported: telegram, whatsapp.")
+            raise InvalidArgumentsError(
+                f"Unsupported channel '{channel}'. Supported: telegram, whatsapp."
+            )
 
     def deliver_file(
         self,
@@ -1297,7 +1306,9 @@ class ChannelGatewayService:
             return self.whatsapp.send_document(
                 recipient=recipient, file_path=file_path, caption=caption
             )
-        raise ValueError(f"Unsupported channel '{channel}'. Supported: telegram, whatsapp.")
+        raise InvalidArgumentsError(
+            f"Unsupported channel '{channel}'. Supported: telegram, whatsapp."
+        )
 
     def broadcast_progress(
         self,

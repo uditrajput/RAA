@@ -13,6 +13,8 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from raa.errors import NotFoundError
+
 logger = logging.getLogger(__name__)
 
 
@@ -110,7 +112,7 @@ class SelfEvolutionService:
     ) -> dict[str, Any]:
         recipes = self._load_recipes()
         if name not in recipes:
-            raise KeyError(f"Recipe '{name}' not found. Cannot patch.")
+            raise NotFoundError(f"Recipe '{name}' not found. Cannot patch.")
 
         recipe = recipes[name]
         old_version = recipe.get("version", 1)
@@ -149,7 +151,7 @@ class SelfEvolutionService:
     def read_procedure(self, name: str) -> dict[str, Any]:
         recipes = self._load_recipes()
         if name not in recipes:
-            raise KeyError(f"Recipe '{name}' not found.")
+            raise NotFoundError(f"Recipe '{name}' not found.")
         return {
             "status": "success",
             "recipe": recipes[name],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -12,6 +13,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -20,7 +22,7 @@ from raa.registry.profiles import ADMIN, CORE
 # --- Input Models ---
 
 
-class SecurityScanStaticInput(BaseModel):
+class SecurityScanStaticInput(ToolInput):
     """Parameters to run static security and MASVS compliance checks."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -31,7 +33,7 @@ class SecurityScanStaticInput(BaseModel):
     )
 
 
-class SecurityGetFindingsInput(BaseModel):
+class SecurityGetFindingsInput(ToolInput):
     """Parameters to query normalized security findings."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -46,7 +48,7 @@ class SecurityGetFindingsInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Page offset.")
 
 
-class SecurityFindSecretsInput(BaseModel):
+class SecurityFindSecretsInput(ToolInput):
     """Parameters to scan container for embedded secrets, API keys, and credentials."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -56,7 +58,7 @@ class SecurityFindSecretsInput(BaseModel):
     )
 
 
-class PrivacyDataFlowsInput(BaseModel):
+class PrivacyDataFlowsInput(ToolInput):
     """Parameters to identify PII source-to-sink transmission paths."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -67,7 +69,7 @@ class PrivacyDataFlowsInput(BaseModel):
     )
 
 
-class SdkInventoryInput(BaseModel):
+class SdkInventoryInput(ToolInput):
     """Parameters to scan and catalog third-party SDKs and tracking libraries."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -78,7 +80,7 @@ class SdkInventoryInput(BaseModel):
     )
 
 
-class SbomGenerateInput(BaseModel):
+class SbomGenerateInput(ToolInput):
     """Parameters to generate a standard Software Bill of Materials (SBOM)."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -88,7 +90,7 @@ class SbomGenerateInput(BaseModel):
     )
 
 
-class VulnerabilityScanInput(BaseModel):
+class VulnerabilityScanInput(ToolInput):
     """Parameters to correlate software components with known CVE security advisories."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -98,7 +100,7 @@ class VulnerabilityScanInput(BaseModel):
     )
 
 
-class YaraScanInput(BaseModel):
+class YaraScanInput(ToolInput):
     """Parameters to scan application contents with YARA rules."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -109,7 +111,7 @@ class YaraScanInput(BaseModel):
     )
 
 
-class CapaScanInput(BaseModel):
+class CapaScanInput(ToolInput):
     """Parameters to detect offensive capabilities and behaviors with capa."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -117,21 +119,21 @@ class CapaScanInput(BaseModel):
     rules_path: str | None = Field(default=None, description="Optional path to custom capa rules.")
 
 
-class QuarkScoreInput(BaseModel):
+class QuarkScoreInput(ToolInput):
     """Parameters to compute Android behavioral threat score using Quark rules."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class IocExtractInput(BaseModel):
+class IocExtractInput(ToolInput):
     """Parameters to harvest Indicators of Compromise from static and dynamic evidence."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class IocExportInput(BaseModel):
+class IocExportInput(ToolInput):
     """Parameters to export IOCs in structured exchange formats."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -141,7 +143,7 @@ class IocExportInput(BaseModel):
     )
 
 
-class SampleEnrichInput(BaseModel):
+class SampleEnrichInput(ToolInput):
     """Parameters to query external threat intelligence feeds."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -153,49 +155,49 @@ class SampleEnrichInput(BaseModel):
     )
 
 
-class PlayProtectAuditInput(BaseModel):
+class PlayProtectAuditInput(ToolInput):
     """Parameters to run pre-flight Google Play Protect compliance audit."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class DclDetectInput(BaseModel):
+class DclDetectInput(ToolInput):
     """Parameters to scan for Dynamic Code Loading (DCL) patterns."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class MobSfRuleScanInput(BaseModel):
+class MobSfRuleScanInput(ToolInput):
     """Parameters to evaluate MobSF static security rules."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class CvssScorecardInput(BaseModel):
+class CvssScorecardInput(ToolInput):
     """Parameters to generate CVSS v3.1 risk scorecard."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class SarifExportInput(BaseModel):
+class SarifExportInput(ToolInput):
     """Parameters to export security findings to OASIS SARIF v2.1.0 format."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class StrideModelInput(BaseModel):
+class StrideModelInput(ToolInput):
     """Parameters to model threats via STRIDE mapped to MITRE ATT&CK for Mobile."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class PocGenerateInput(BaseModel):
+class PocGenerateInput(ToolInput):
     """Parameters to generate non-destructive exploit PoC commands."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -208,28 +210,28 @@ class PocGenerateInput(BaseModel):
     parameter: str | None = Field(default=None, description="Optional target parameter name.")
 
 
-class IntentRedirectionScanInput(BaseModel):
+class IntentRedirectionScanInput(ToolInput):
     """Parameters to scan for Intent Redirection vulnerabilities."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class PendingIntentAuditInput(BaseModel):
+class PendingIntentAuditInput(ToolInput):
     """Parameters to scan for implicit mutable PendingIntents."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class AidlAuthAuditInput(BaseModel):
+class AidlAuthAuditInput(ToolInput):
     """Parameters to audit AIDL and bound services for caller authentication flaws."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 
 
-class PocValidateInput(BaseModel):
+class PocValidateInput(ToolInput):
     """Parameters to validate an exploit Proof-of-Concept for safety and exploitability."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -251,7 +253,7 @@ class PocValidateInput(BaseModel):
     )
 
 
-class SecMasvsAuditInput(BaseModel):
+class SecMasvsAuditInput(ToolInput):
     """Parameters to evaluate app posture against OWASP MASVS v2.0."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -265,7 +267,7 @@ class SecMasvsAuditInput(BaseModel):
     )
 
 
-class CopilotSuggestNextInput(BaseModel):
+class CopilotSuggestNextInput(ToolInput):
     """Parameters to recommend next reversing tools and strategies based on analyst goal."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -281,7 +283,7 @@ class CopilotSuggestNextInput(BaseModel):
     )
 
 
-class SecBugbountyReportFormatInput(BaseModel):
+class SecBugbountyReportFormatInput(ToolInput):
     """Parameters to format security findings into a Bug Bounty submission report."""
 
     title: str = Field(min_length=1, description="Vulnerability title.")
@@ -304,7 +306,7 @@ class SecBugbountyReportFormatInput(BaseModel):
     poc_code: str | None = Field(default=None, description="Optional code or script snippet.")
 
 
-class SecLeakedEmailIntelInput(BaseModel):
+class SecLeakedEmailIntelInput(ToolInput):
     """Parameters to run OSINT email reconnaissance against developer services."""
 
     emails: list[str] = Field(min_length=1, description="Target email addresses to analyze.")
@@ -318,7 +320,7 @@ class SecLeakedEmailIntelInput(BaseModel):
     )
 
 
-class SecApkleaksSecretScanInput(BaseModel):
+class SecApkleaksSecretScanInput(ToolInput):
     """Parameters for APKLeaks automated cloud credential harvesting."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -332,7 +334,7 @@ class SecApkleaksSecretScanInput(BaseModel):
     )
 
 
-class SecSensitiveApiTaintTraceInput(BaseModel):
+class SecSensitiveApiTaintTraceInput(ToolInput):
     """Parameters for sensitive API call-graph and privacy taint flow tracing."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -342,7 +344,7 @@ class SecSensitiveApiTaintTraceInput(BaseModel):
     )
 
 
-class SecMastgProcedureRunInput(BaseModel):
+class SecMastgProcedureRunInput(ToolInput):
     """Parameters for automated OWASP MASTG verification test runner."""
 
     test_ids: list[str] | None = Field(
@@ -356,7 +358,7 @@ class SecMastgProcedureRunInput(BaseModel):
     )
 
 
-class SecArchDiagramRenderInput(BaseModel):
+class SecArchDiagramRenderInput(ToolInput):
     """Parameters to render interactive architecture & taint flow diagram."""
 
     project_id: str | None = Field(default=None, description="Optional project ID.")
@@ -374,7 +376,7 @@ class SecArchDiagramRenderInput(BaseModel):
     )
 
 
-class SecSourceCodeReviewInput(BaseModel):
+class SecSourceCodeReviewInput(ToolInput):
     """Parameters to execute hybrid AST & semantic security source code review."""
 
     source_dir: str | None = Field(
@@ -392,7 +394,7 @@ class SecSourceCodeReviewInput(BaseModel):
     max_findings: int = Field(default=50, ge=1, le=500, description="Maximum findings to report.")
 
 
-class SecRaspSignatureScanInput(BaseModel):
+class SecRaspSignatureScanInput(ToolInput):
     """Parameters to scan Smali and native libraries for RASP and anti-tamper checks."""
 
     target_path: str = Field(
@@ -793,6 +795,11 @@ async def _sec_mastg_procedure_run(
 async def _sec_arch_diagram_render(
     ctx: ToolContext, args: SecArchDiagramRenderInput
 ) -> ToolOutcome:
+    if args.output_path:
+        target = Path(args.output_path)
+        allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+        if not any(ctx.runtime.workspace.is_within(target, r) for r in allowed_roots):
+            ctx.runtime.workspace.ensure_within(target, ctx.runtime.workspace.root)
     res = ctx.runtime.security.render_arch_diagram(
         project_id=args.project_id,
         apk_path=args.apk_path,

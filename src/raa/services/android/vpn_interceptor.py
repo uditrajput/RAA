@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from raa.errors import InvalidArgumentsError, NotFoundError
 from raa.services.android.adb import AdbService
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,9 @@ def manage_vpn_interception(
     adb = adb_service or AdbService()
     valid_actions = {"start", "stop", "status", "inject_ca"}
     if action not in valid_actions:
-        raise ValueError(f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}")
+        raise InvalidArgumentsError(
+            f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}"
+        )
 
     if action == "status":
         proxy_val = adb.shell("settings get global http_proxy", device_id=device_id).strip()
@@ -57,10 +60,10 @@ def manage_vpn_interception(
 
     if action == "inject_ca":
         if not ca_cert_path:
-            raise ValueError("ca_cert_path must be provided for action='inject_ca'")
+            raise InvalidArgumentsError("ca_cert_path must be provided for action='inject_ca'")
         cert_p = Path(ca_cert_path)
         if not cert_p.exists():
-            raise FileNotFoundError(f"CA certificate file not found: {ca_cert_path}")
+            raise NotFoundError(f"CA certificate file not found: {ca_cert_path}")
 
         cert_bytes = cert_p.read_bytes()
         cert_hash = get_cert_subject_hash(cert_bytes)

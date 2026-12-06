@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -12,9 +13,32 @@ logger = logging.getLogger(__name__)
 class AdbService:
     """Wrapper for ADB CLI commands with graceful fallback in test environments."""
 
-    def __init__(self, adb_path: str | None = None) -> None:
+    def __init__(self, adb_path: str | None = None, *, cache_ttl_seconds: float = 2.0) -> None:
+        self._explicit_adb_path = adb_path
         self.adb_bin = adb_path or shutil.which("adb")
-        self.has_device = self._detect_device()
+        self._cache_ttl_seconds = cache_ttl_seconds
+        self._last_probe_monotonic = 0.0
+        self._cached_has_device = False
+        self._refresh_device_state(force=True)
+
+    @property
+    def has_device(self) -> bool:
+        return self._refresh_device_state()
+
+    @has_device.setter
+    def has_device(self, value: bool) -> None:
+        self._cached_has_device = value
+        self._last_probe_monotonic = time.monotonic()
+
+    def _refresh_device_state(self, *, force: bool = False) -> bool:
+        now = time.monotonic()
+        if not force and (now - self._last_probe_monotonic) < self._cache_ttl_seconds:
+            return self._cached_has_device
+        if not self._explicit_adb_path:
+            self.adb_bin = shutil.which("adb")
+        self._cached_has_device = self._detect_device()
+        self._last_probe_monotonic = now
+        return self._cached_has_device
 
     def _detect_device(self) -> bool:
         if not self.adb_bin:

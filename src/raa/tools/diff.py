@@ -11,6 +11,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -19,7 +20,7 @@ from raa.registry.profiles import CORE
 # --- Input Models ---
 
 
-class ArtifactCompareInput(BaseModel):
+class ArtifactCompareInput(ToolInput):
     """Parameters to start a version diff between two artifacts."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -31,7 +32,7 @@ class ArtifactCompareInput(BaseModel):
     )
 
 
-class DiffListChangesInput(BaseModel):
+class DiffListChangesInput(ToolInput):
     """Parameters to retrieve paginated changes from a diff report."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -44,7 +45,7 @@ class DiffListChangesInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Page offset.")
 
 
-class DiffGetInput(BaseModel):
+class DiffGetInput(ToolInput):
     """Parameters to inspect a single change item in detail."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -52,7 +53,7 @@ class DiffGetInput(BaseModel):
     change_id: str = Field(min_length=1, description="Change item ID.")
 
 
-class DiffExportInput(BaseModel):
+class DiffExportInput(ToolInput):
     """Parameters to export a full diff report."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")

@@ -20,6 +20,8 @@ from typing import Any
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from raa.errors import InvalidArgumentsError, NotFoundError, StateError
+
 logger = logging.getLogger(__name__)
 
 INJECTION_PATTERNS = [
@@ -348,9 +350,9 @@ class VaultShieldService:
         """Securely stores an API token, password, and optional username in the AES-256-GCM vault."""
         clean_key = key_name.strip()
         if not clean_key:
-            raise ValueError("key_name is required.")
+            raise InvalidArgumentsError("key_name is required.")
         if not secret_value and not username:
-            raise ValueError("Provide at least a username or API token/password.")
+            raise InvalidArgumentsError("Provide at least a username or API token/password.")
 
         vault = self._load_vault()
         now = datetime.now(UTC).isoformat()
@@ -443,11 +445,11 @@ class VaultShieldService:
         """Injects secret into a runtime payload or command without revealing plaintext to LLM context."""
         vault = self._load_vault()
         if key_name not in vault:
-            raise KeyError(f"Secret '{key_name}' not found in vault.")
+            raise NotFoundError(f"Secret '{key_name}' not found in vault.")
 
         raw = self.get_secret(key_name, field="secret")
         if raw is None:
-            raise KeyError(f"Secret '{key_name}' could not be decrypted.")
+            raise StateError(f"Secret '{key_name}' could not be decrypted.")
         placeholder = f"{{{{{key_name}}}}}"
         if placeholder in target_template:
             result = target_template.replace(placeholder, raw)

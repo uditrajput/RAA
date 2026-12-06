@@ -75,30 +75,8 @@ def _dummy_args_for_schema(
     return args
 
 
-# Known tools that raise raw Python exceptions (KeyError/ValueError/FileNotFoundError/ConnectError)
-# rather than RAAError when given dummy/unregistered/non-existent inputs.
-_KNOWN_UNWRAPPED_ERROR_TOOLS = frozenset(
-    {
-        "admin_backup_restore",
-        "ios_ipa_inspect",
-        "ios_macho_disassemble",
-        "harmony_hap_inspect",
-        "harmony_abc_disassemble",
-        "warp_block_session_manage",
-        "apk_fetch_upstream",
-        "api_diff_contracts",
-        "forensic_mutation_digest_guard",
-        "tool_manager_download",
-        "tool_manager_verify",
-        "tool_manager_delete",
-        "skills_procedure_read",
-        "mcp_mesh_connect",
-        "mcp_mesh_disconnect",
-        "mcp_mesh_inspect",
-        "mcp_mesh_test",
-        "mcp_mesh_toggle",
-    }
-)
+# All tools should raise structured RAAError rather than raw Python exceptions.
+_KNOWN_UNWRAPPED_ERROR_TOOLS: frozenset[str] = frozenset()
 
 
 # ---------------------------------------------------------------------------

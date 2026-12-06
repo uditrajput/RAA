@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class JobInput(BaseModel):
+class JobInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     job_id: str = Field(min_length=1, description="Completed analysis job ID.")
 

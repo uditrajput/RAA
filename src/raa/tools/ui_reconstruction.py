@@ -29,6 +29,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from raa.policy.scopes import PROJECT_READ, STATIC_READ
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
@@ -336,7 +337,7 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_stitch_ui_modernize,
             family="ui",
             profiles=CORE,
-            scopes=frozenset(),
+            scopes=frozenset({PROJECT_READ, STATIC_READ}),
             annotations=ToolAnnotations(read_only=True),
         )
     )
@@ -350,7 +351,7 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_stitch_design_spec_export,
             family="ui",
             profiles=CORE,
-            scopes=frozenset(),
+            scopes=frozenset({PROJECT_READ, STATIC_READ}),
             annotations=ToolAnnotations(read_only=True),
         )
     )
@@ -364,7 +365,7 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_hig_doctor_compliance_audit,
             family="ui",
             profiles=CORE,
-            scopes=frozenset(),
+            scopes=frozenset({PROJECT_READ, STATIC_READ}),
             annotations=ToolAnnotations(read_only=True),
         )
     )
@@ -504,7 +505,7 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_docmd_llms_txt_compile,
             family="documentation",
             profiles=ADMIN,
-            scopes=frozenset(),
+            scopes=frozenset({PROJECT_READ}),
             annotations=ToolAnnotations(read_only=True),
         )
     )

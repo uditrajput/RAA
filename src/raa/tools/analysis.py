@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.domain.manifest import ComponentKind, ManifestInfo
 from raa.domain.models import AnalysisReport
@@ -303,7 +303,7 @@ class SourceSmaliInput(JobInput):
     offset: int = Field(default=0, ge=0)
 
 
-class SourceRenameSymbolInput(BaseModel):
+class SourceRenameSymbolInput(ToolInput):
     """Parameters to rename an obfuscated symbol and record the mapping."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -317,7 +317,7 @@ class SourceRenameSymbolInput(BaseModel):
     )
 
 
-class AiModelInspectInput(BaseModel):
+class AiModelInspectInput(ToolInput):
     """Parameters to inspect an on-device machine learning model."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -328,7 +328,7 @@ class AiModelInspectInput(BaseModel):
     )
 
 
-class AiPromptExtractInput(BaseModel):
+class AiPromptExtractInput(ToolInput):
     """Parameters to scan and extract embedded system prompts and instructions."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -340,7 +340,7 @@ class AiPromptExtractInput(BaseModel):
     )
 
 
-class AiAppFunctionDiscoverInput(BaseModel):
+class AiAppFunctionDiscoverInput(ToolInput):
     """Parameters to discover Android 16 AppFunction agent declarations."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -352,7 +352,7 @@ class AiAppFunctionDiscoverInput(BaseModel):
     )
 
 
-class WasmDecompileInput(BaseModel):
+class WasmDecompileInput(ToolInput):
     """Parameters to decompile and inspect an embedded WebAssembly module."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")

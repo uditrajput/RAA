@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class ChannelPromptReceiveInput(BaseModel):
+class ChannelPromptReceiveInput(ToolInput):
     """Parameters to ingest and validate an inbound mobile prompt."""
 
     channel: Literal["telegram", "whatsapp"] = Field(description="Origin channel.")
@@ -24,7 +25,7 @@ class ChannelPromptReceiveInput(BaseModel):
     prompt: str = Field(min_length=1, description="Natural language prompt.")
 
 
-class ChannelMessageDispatchInput(BaseModel):
+class ChannelMessageDispatchInput(ToolInput):
     """Parameters to dispatch a formatted message to a mobile user."""
 
     channel: Literal["telegram", "whatsapp"] = Field(description="Destination channel.")
@@ -32,7 +33,7 @@ class ChannelMessageDispatchInput(BaseModel):
     text: str = Field(min_length=1, description="Message text (Markdown or plain).")
 
 
-class ChannelApkDeliverInput(BaseModel):
+class ChannelApkDeliverInput(ToolInput):
     """Parameters to upload and deliver a binary APK to a mobile user."""
 
     channel: Literal["telegram", "whatsapp"] = Field(description="Destination channel.")
@@ -41,7 +42,7 @@ class ChannelApkDeliverInput(BaseModel):
     caption: str = Field(default="", description="Optional file caption.")
 
 
-class ChannelIntensityConfigureInput(BaseModel):
+class ChannelIntensityConfigureInput(ToolInput):
     """Parameters to configure notification cadence."""
 
     mode: Literal["start_end", "interval", "milestone", "adaptive"] | None = Field(
@@ -55,26 +56,26 @@ class ChannelIntensityConfigureInput(BaseModel):
     )
 
 
-class ChannelIntensityGetInput(BaseModel):
+class ChannelIntensityGetInput(ToolInput):
     """Parameters to query active cadence mode and stats."""
 
     pass
 
 
-class ChannelPairWhatsappInput(BaseModel):
+class ChannelPairWhatsappInput(ToolInput):
     """Parameters to generate WhatsApp Web QR pairing code."""
 
     pass
 
 
-class ChannelTestPingInput(BaseModel):
+class ChannelTestPingInput(ToolInput):
     """Parameters to send a test ping over a mobile channel."""
 
     channel: Literal["telegram", "whatsapp"] = Field(description="Target channel.")
     target: str = Field(description="Chat ID or phone number.")
 
 
-class ChannelWhitelistManageInput(BaseModel):
+class ChannelWhitelistManageInput(ToolInput):
     """Parameters to register or revoke authorized mobile users."""
 
     action: Literal["add", "remove", "list"] = Field(description="Action to perform.")
@@ -82,7 +83,7 @@ class ChannelWhitelistManageInput(BaseModel):
     identifier: str = Field(default="", description="Phone number or chat ID (for add/remove).")
 
 
-class ChannelFileDeliverInput(BaseModel):
+class ChannelFileDeliverInput(ToolInput):
     """Parameters to deliver any file (APK, screenshot image, or Markdown/JSON/HTML report) over mobile channels."""
 
     channel: Literal["telegram", "whatsapp"] = Field(description="Destination channel.")
@@ -91,7 +92,7 @@ class ChannelFileDeliverInput(BaseModel):
     caption: str = Field(default="", description="Optional caption.")
 
 
-class ChannelProgressReportInput(BaseModel):
+class ChannelProgressReportInput(ToolInput):
     """Parameters to push a structured progress report (and optional attachment) over WhatsApp/Telegram."""
 
     stage: str = Field(min_length=1, description="Current workflow stage.")
@@ -147,6 +148,7 @@ async def _channel_intensity_get(ctx: ToolContext, args: ChannelIntensityGetInpu
 
 
 async def _channel_pair_whatsapp(ctx: ToolContext, args: ChannelPairWhatsappInput) -> ToolOutcome:
+    del args
     res = ctx.runtime.channels.whatsapp.generate_pairing_qr()
     return ToolOutcome(data=res)
 

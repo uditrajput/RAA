@@ -6,6 +6,8 @@ import hashlib
 import time
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
+
 # In-memory session store (keyed by session_id)
 _WARP_SESSIONS: dict[str, list[dict[str, Any]]] = {}
 
@@ -29,11 +31,13 @@ def manage_warp_block_session(
     blocks = _WARP_SESSIONS[sess_id]
     valid_actions = {"record_block", "get_session", "bookmark_block", "export_runbook", "clear"}
     if action not in valid_actions:
-        raise ValueError(f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}")
+        raise InvalidArgumentsError(
+            f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}"
+        )
 
     if action == "record_block":
         if not command:
-            raise ValueError("command is required for action='record_block'")
+            raise InvalidArgumentsError("command is required for action='record_block'")
 
         ts = int(time.time() * 1000)
         h = hashlib.sha256(f"{sess_id}:{command}:{ts}".encode()).hexdigest()[:8]
@@ -66,7 +70,7 @@ def manage_warp_block_session(
 
     if action == "bookmark_block":
         if not block_id:
-            raise ValueError("block_id is required for action='bookmark_block'")
+            raise InvalidArgumentsError("block_id is required for action='bookmark_block'")
         found = False
         for b in blocks:
             if b["block_id"] == block_id:

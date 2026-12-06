@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.errors import RAAError
 from raa.policy.scopes import STATIC_READ
@@ -12,13 +12,14 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class SourceHybridSearchInput(BaseModel):
+class SourceHybridSearchInput(ToolInput):
     """Parameters for AST-aware hybrid search over decompiled project artifacts."""
 
     query: str = Field(

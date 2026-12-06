@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class SkillsProcedureSaveInput(BaseModel):
+class SkillsProcedureSaveInput(ToolInput):
     """Parameters to persist a newly discovered reverse engineering procedure."""
 
     name: str = Field(min_length=1, description="Unique recipe name.")
@@ -28,7 +29,7 @@ class SkillsProcedureSaveInput(BaseModel):
     description: str = Field(default="", description="Procedure overview and context.")
 
 
-class SkillsProcedurePatchInput(BaseModel):
+class SkillsProcedurePatchInput(ToolInput):
     """Parameters to surgically patch an existing procedural skill."""
 
     name: str = Field(description="Name of the recipe to patch.")
@@ -36,13 +37,13 @@ class SkillsProcedurePatchInput(BaseModel):
     patch_reason: str = Field(default="Target structure drift", description="Reason for patching.")
 
 
-class SkillsProcedureReadInput(BaseModel):
+class SkillsProcedureReadInput(ToolInput):
     """Parameters to read a procedural task recipe."""
 
     name: str = Field(description="Name of the recipe to read.")
 
 
-class RecipeSelfEvolveInput(BaseModel):
+class RecipeSelfEvolveInput(ToolInput):
     """Parameters to synthesize an automated bypass recipe for uncatalogued packers."""
 
     problem_description: str = Field(
@@ -54,7 +55,7 @@ class RecipeSelfEvolveInput(BaseModel):
     target_app: str = Field(default="", description="Optional target app or package name.")
 
 
-class MemoryLessonLearnInput(BaseModel):
+class MemoryLessonLearnInput(ToolInput):
     """Parameters to record permanent user policies or operational lessons."""
 
     rule_title: str = Field(min_length=1, description="Short title of the rule or lesson.")
@@ -64,7 +65,7 @@ class MemoryLessonLearnInput(BaseModel):
     )
 
 
-class MemoryLessonQueryInput(BaseModel):
+class MemoryLessonQueryInput(ToolInput):
     """Parameters to query persistent lessons and anti-patterns."""
 
     query: str = Field(default="", description="Search query or keyword.")

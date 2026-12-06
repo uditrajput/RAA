@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -18,6 +19,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -31,7 +33,7 @@ from raa.services.android.webview_cdp import WebViewCDPSession
 # --- Input models ---
 
 
-class DeviceListInput(BaseModel):
+class DeviceListInput(ToolInput):
     """Filter parameters for listing test devices."""
 
     device_type: str | None = Field(
@@ -44,7 +46,7 @@ class DeviceListInput(BaseModel):
     )
 
 
-class DeviceLeaseInput(BaseModel):
+class DeviceLeaseInput(ToolInput):
     """Parameters to lease an isolated device."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -57,14 +59,14 @@ class DeviceLeaseInput(BaseModel):
     )
 
 
-class DeviceReleaseInput(BaseModel):
+class DeviceReleaseInput(ToolInput):
     """Parameters to release a leased device and restore it to clean state."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     device_id: str = Field(min_length=1, description="Leased device identifier to release.")
 
 
-class DeviceSnapshotInput(BaseModel):
+class DeviceSnapshotInput(ToolInput):
     """Parameters to create or restore a device snapshot."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -76,7 +78,7 @@ class DeviceSnapshotInput(BaseModel):
     )
 
 
-class AppInstallInput(BaseModel):
+class AppInstallInput(ToolInput):
     """Parameters to install an application APK onto a leased device."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -91,7 +93,7 @@ class AppInstallInput(BaseModel):
     )
 
 
-class AppLaunchInput(BaseModel):
+class AppLaunchInput(ToolInput):
     """Parameters to launch an application activity on a leased device."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -107,7 +109,7 @@ class AppLaunchInput(BaseModel):
     )
 
 
-class AppStopInput(BaseModel):
+class AppStopInput(ToolInput):
     """Parameters to stop an application on a leased device."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -115,7 +117,7 @@ class AppStopInput(BaseModel):
     package_name: str = Field(min_length=1, description="Application package name.")
 
 
-class InstrumentStartInput(BaseModel):
+class InstrumentStartInput(ToolInput):
     """Parameters to start a reviewed instrumentation hook session."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -127,14 +129,14 @@ class InstrumentStartInput(BaseModel):
     )
 
 
-class InstrumentStopInput(BaseModel):
+class InstrumentStopInput(ToolInput):
     """Parameters to stop and finalize an instrumentation session."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     session_id: str = Field(min_length=1, description="Active instrumentation session ID.")
 
 
-class RuntimeGetEventsInput(BaseModel):
+class RuntimeGetEventsInput(ToolInput):
     """Parameters to query paginated, redacted runtime interception events."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -147,7 +149,7 @@ class RuntimeGetEventsInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Offset index.")
 
 
-class RuntimeGetLogcatInput(BaseModel):
+class RuntimeGetLogcatInput(ToolInput):
     """Parameters to query filtered, redacted logcat messages."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -158,7 +160,7 @@ class RuntimeGetLogcatInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Offset index.")
 
 
-class DumpDexInput(BaseModel):
+class DumpDexInput(ToolInput):
     """Parameters to extract mapped runtime DEX bytecode from process memory."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -166,7 +168,7 @@ class DumpDexInput(BaseModel):
     package_name: str = Field(min_length=1, description="Target application package name.")
 
 
-class DumpNativeInput(BaseModel):
+class DumpNativeInput(ToolInput):
     """Parameters to extract loaded native shared objects from process memory."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -178,7 +180,7 @@ class DumpNativeInput(BaseModel):
     )
 
 
-class DumpHeapInput(BaseModel):
+class DumpHeapInput(ToolInput):
     """Parameters to extract an HPROF memory dump from a running process."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -192,7 +194,7 @@ class DumpHeapInput(BaseModel):
     )
 
 
-class DynamicInjectGadgetInput(BaseModel):
+class DynamicInjectGadgetInput(ToolInput):
     """Parameters to inject Frida Gadget into an APK native library directory."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -203,7 +205,7 @@ class DynamicInjectGadgetInput(BaseModel):
     )
 
 
-class DynamicDumpStorageInput(BaseModel):
+class DynamicDumpStorageInput(ToolInput):
     """Parameters to dump internal SQLite databases and SharedPreferences."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -217,7 +219,7 @@ class DynamicDumpStorageInput(BaseModel):
     )
 
 
-class DynWebviewCdpAttachInput(BaseModel):
+class DynWebviewCdpAttachInput(ToolInput):
     """Parameters to attach to an in-app WebView via Chrome DevTools Protocol."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -236,7 +238,7 @@ class DynWebviewCdpAttachInput(BaseModel):
     )
 
 
-class DynPerfettoRecordInput(BaseModel):
+class DynPerfettoRecordInput(ToolInput):
     """Parameters to record a Perfetto dynamic system trace via ADB."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -251,7 +253,7 @@ class DynPerfettoRecordInput(BaseModel):
     )
 
 
-class DynPerfettoQueryInput(BaseModel):
+class DynPerfettoQueryInput(ToolInput):
     """Parameters to analyze Perfetto trace events and detect Binder storms / ANR deadlocks."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -263,7 +265,7 @@ class DynPerfettoQueryInput(BaseModel):
     )
 
 
-class NetIotSnifferInput(BaseModel):
+class NetIotSnifferInput(ToolInput):
     """Parameters to dissect local multicast/broadcast IoT protocol packets."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -275,7 +277,7 @@ class NetIotSnifferInput(BaseModel):
     )
 
 
-class DynWireguardTunnelStartInput(BaseModel):
+class DynWireguardTunnelStartInput(ToolInput):
     """Parameters to start a zero-trust WireGuard capture tunnel on device."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -291,7 +293,7 @@ class DynWireguardTunnelStartInput(BaseModel):
     mtu: int = Field(default=1420, description="Tunnel MTU size.")
 
 
-class DynWireguardTunnelStopInput(BaseModel):
+class DynWireguardTunnelStopInput(ToolInput):
     """Parameters to stop the active WireGuard tunnel on device."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -302,7 +304,7 @@ class DynWireguardTunnelStopInput(BaseModel):
     interface_name: str = Field(default="wg0", description="WireGuard interface name.")
 
 
-class DynAdbFleetDiscoverInput(BaseModel):
+class DynAdbFleetDiscoverInput(ToolInput):
     """Parameters to scan and discover wireless ADB devices on local subnets."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -318,7 +320,7 @@ class DynAdbFleetDiscoverInput(BaseModel):
     max_hosts: int = Field(default=32, ge=1, le=256, description="Maximum hosts to evaluate.")
 
 
-class DynBurpMcpBridgeInput(BaseModel):
+class DynBurpMcpBridgeInput(ToolInput):
     """Parameters to configure bidirectional Burp Suite MCP bridge."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -339,7 +341,7 @@ class DynBurpMcpBridgeInput(BaseModel):
     )
 
 
-class DynTrafficPassiveAuditInput(BaseModel):
+class DynTrafficPassiveAuditInput(ToolInput):
     """Parameters for passive HTTP traffic security inspection with PII redaction."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -352,7 +354,7 @@ class DynTrafficPassiveAuditInput(BaseModel):
     )
 
 
-class DynP2pDeviceTunnelInput(BaseModel):
+class DynP2pDeviceTunnelInput(ToolInput):
     """Parameters to establish encrypted P2P tunnel to remote Android device."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -373,7 +375,7 @@ class DynP2pDeviceTunnelInput(BaseModel):
     )
 
 
-class DynVirtualDisplayStartInput(BaseModel):
+class DynVirtualDisplayStartInput(ToolInput):
     """Parameters to start a headless Android VirtualDisplay session."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -385,7 +387,7 @@ class DynVirtualDisplayStartInput(BaseModel):
     target_package: str | None = Field(default=None, description="Auto-launch target package.")
 
 
-class DynVirtualDisplayStopInput(BaseModel):
+class DynVirtualDisplayStopInput(ToolInput):
     """Parameters to tear down an active headless VirtualDisplay session."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -393,7 +395,7 @@ class DynVirtualDisplayStopInput(BaseModel):
     display_id: int | None = Field(default=None, description="Optional integer display ID.")
 
 
-class DynGuiAgentCrawlInput(BaseModel):
+class DynGuiAgentCrawlInput(ToolInput):
     """Parameters for autonomous multimodal GUI crawling on Flutter/Canvas apps."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -407,7 +409,7 @@ class DynGuiAgentCrawlInput(BaseModel):
     )
 
 
-class TermuxWorkspaceHarnessInput(BaseModel):
+class TermuxWorkspaceHarnessInput(ToolInput):
     """Parameters to configure on-device PRoot mobile workspace harness in Termux."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -426,7 +428,7 @@ class TermuxWorkspaceHarnessInput(BaseModel):
     )
 
 
-class DynScrcpyInjectFastInput(BaseModel):
+class DynScrcpyInjectFastInput(ToolInput):
     """Parameters for ultra-low-latency scrcpy input injection."""
 
     action_type: str = Field(
@@ -442,7 +444,7 @@ class DynScrcpyInjectFastInput(BaseModel):
     control_port: int = Field(default=27183, description="Scrcpy daemon control socket port.")
 
 
-class DynScrcpyFrameCaptureInput(BaseModel):
+class DynScrcpyFrameCaptureInput(ToolInput):
     """Parameters for fast scrcpy frame capture."""
 
     device_id: str | None = Field(default=None, description="Target ADB device serial.")
@@ -451,7 +453,7 @@ class DynScrcpyFrameCaptureInput(BaseModel):
     video_codec: str = Field(default="h264", description="Video stream codec (h264, h265).")
 
 
-class DynGuiStateVerifyInput(BaseModel):
+class DynGuiStateVerifyInput(ToolInput):
     """Parameters for deterministic GUI state transition verification."""
 
     current_state: dict[str, Any] | None = Field(
@@ -474,7 +476,7 @@ class DynGuiStateVerifyInput(BaseModel):
     )
 
 
-class DynRmsHookGenerateInput(BaseModel):
+class DynRmsHookGenerateInput(ToolInput):
     """Parameters for pre-configured RMS runtime hook generation."""
 
     category: str = Field(
@@ -486,7 +488,7 @@ class DynRmsHookGenerateInput(BaseModel):
     )
 
 
-class DynRmsMethodOverrideInput(BaseModel):
+class DynRmsMethodOverrideInput(ToolInput):
     """Parameters for codeless method interception and return value override."""
 
     target_class: str = Field(
@@ -508,7 +510,7 @@ class DynRmsMethodOverrideInput(BaseModel):
     )
 
 
-class DynLamdaDaemonConnectInput(BaseModel):
+class DynLamdaDaemonConnectInput(ToolInput):
     """Parameters to connect to on-device LAMDA agent daemon."""
 
     host: str = Field(default="127.0.0.1", description="LAMDA daemon host IP.")
@@ -516,7 +518,7 @@ class DynLamdaDaemonConnectInput(BaseModel):
     auth_token: str | None = Field(default=None, description="Optional authentication token.")
 
 
-class DynLamdaTouchEventInput(BaseModel):
+class DynLamdaTouchEventInput(ToolInput):
     """Parameters to dispatch kernel-level multi-touch events via LAMDA."""
 
     session_id: str | None = Field(default=None, description="Active LAMDA session ID.")
@@ -529,7 +531,7 @@ class DynLamdaTouchEventInput(BaseModel):
     duration_ms: int = Field(default=50, ge=1, description="Gesture duration in ms.")
 
 
-class DynDockerAndroidSpawnInput(BaseModel):
+class DynDockerAndroidSpawnInput(ToolInput):
     """Parameters to spawn containerized Android emulator sandbox."""
 
     image: str = Field(
@@ -550,7 +552,7 @@ class DynDockerAndroidSpawnInput(BaseModel):
     )
 
 
-class DynDockerAndroidTeardownInput(BaseModel):
+class DynDockerAndroidTeardownInput(ToolInput):
     """Parameters to tear down containerized Android sandbox."""
 
     container_id: str = Field(min_length=1, description="Target Docker Android container ID.")
@@ -559,7 +561,7 @@ class DynDockerAndroidTeardownInput(BaseModel):
     )
 
 
-class DynAgentDeviceControlInput(BaseModel):
+class DynAgentDeviceControlInput(ToolInput):
     """Parameters for agent-native mobile device automation."""
 
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
@@ -576,7 +578,7 @@ class DynAgentDeviceControlInput(BaseModel):
     )
 
 
-class DynVisualDiffAuditInput(BaseModel):
+class DynVisualDiffAuditInput(ToolInput):
     """Parameters for font- and layout-aware visual regression diff."""
 
     original_screenshot_path: str | None = Field(
@@ -590,7 +592,7 @@ class DynVisualDiffAuditInput(BaseModel):
     )
 
 
-class DynEmulatorArmTranslationInjectInput(BaseModel):
+class DynEmulatorArmTranslationInjectInput(ToolInput):
     """Parameters to flash ARM/ARM64 translation libraries into x86 emulator."""
 
     device_id: str | None = Field(default=None, description="Target emulator serial.")
@@ -601,7 +603,7 @@ class DynEmulatorArmTranslationInjectInput(BaseModel):
     )
 
 
-class DynGuiRecordPlaybackInput(BaseModel):
+class DynGuiRecordPlaybackInput(ToolInput):
     """Parameters for GUI task recording and action graph replay with boundary fuzzing."""
 
     action: str = Field(
@@ -618,7 +620,7 @@ class DynGuiRecordPlaybackInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynOndeviceAccessibilityAgentInput(BaseModel):
+class DynOndeviceAccessibilityAgentInput(ToolInput):
     """Parameters to control PC-less on-device Accessibility Service agent."""
 
     action: str = Field(
@@ -633,7 +635,7 @@ class DynOndeviceAccessibilityAgentInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynQaScenarioReplayInput(BaseModel):
+class DynQaScenarioReplayInput(ToolInput):
     """Parameters to replay QA scenario with real-time telemetry and Perfetto capture."""
 
     scenario_steps: list[dict[str, Any]] | None = Field(
@@ -649,7 +651,7 @@ class DynQaScenarioReplayInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynAppfunctionInvokeInput(BaseModel):
+class DynAppfunctionInvokeInput(ToolInput):
     """Parameters to invoke or fuzz Android 16 AppFunctionDeclaration IPC endpoints."""
 
     package_name: str = Field(
@@ -669,7 +671,7 @@ class DynAppfunctionInvokeInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynHttptoolkitVpnInterceptInput(BaseModel):
+class DynHttptoolkitVpnInterceptInput(ToolInput):
     """Parameters to manage HTTP Toolkit transparent VPN interception and CA injection."""
 
     action: str = Field(default="status", description="Action (start, stop, status, inject_ca).")
@@ -681,7 +683,7 @@ class DynHttptoolkitVpnInterceptInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynRaspBypassGenInput(BaseModel):
+class DynRaspBypassGenInput(ToolInput):
     """Parameters to synthesize and deploy targeted Frida RASP and anti-tamper hooks."""
 
     target_package: str = Field(
@@ -700,7 +702,7 @@ class DynRaspBypassGenInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class DynDeviceEnvMutateInput(BaseModel):
+class DynDeviceEnvMutateInput(ToolInput):
     """Parameters to mutate device runtime environment for chaos and resilience testing."""
 
     action: str = Field(
@@ -713,7 +715,7 @@ class DynDeviceEnvMutateInput(BaseModel):
     device_id: str | None = Field(default=None, description="Target ADB device ID.")
 
 
-class ShizukuPrivilegedExecInput(BaseModel):
+class ShizukuPrivilegedExecInput(ToolInput):
     """Parameters to execute privileged package management/appops commands via Shizuku."""
 
     command: str = Field(default="pm list packages", description="Shell command or sub-operation.")
@@ -729,7 +731,7 @@ class ShizukuPrivilegedExecInput(BaseModel):
     timeout_seconds: int = Field(default=15, ge=1, le=120, description="Execution timeout.")
 
 
-class TermuxOndeviceBinaryBundleInput(BaseModel):
+class TermuxOndeviceBinaryBundleInput(ToolInput):
     """Parameters to manage and run standalone ARM64/x86_64 AOSP analysis binaries on-device."""
 
     action: str = Field(default="list", description="Action: list, deploy, exec, clean.")
@@ -977,6 +979,7 @@ async def _dyn_webview_cdp_attach(ctx: ToolContext, args: DynWebviewCdpAttachInp
 
 
 async def _dyn_perfetto_record(ctx: ToolContext, args: DynPerfettoRecordInput) -> ToolOutcome:
+    del ctx
     res = record_perfetto_trace(
         package_name=args.package_name,
         duration_ms=args.duration_ms,
@@ -1321,6 +1324,11 @@ async def _dyn_httptoolkit_vpn_intercept(
 
 
 async def _dyn_rasp_bypass_gen(ctx: ToolContext, args: DynRaspBypassGenInput) -> ToolOutcome:
+    if args.output_script_path:
+        target = Path(args.output_script_path)
+        allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+        if not any(ctx.runtime.workspace.is_within(target, r) for r in allowed_roots):
+            ctx.runtime.workspace.ensure_within(target, ctx.runtime.workspace.root)
     res = ctx.runtime.dynamic.generate_rasp_bypass(
         target_package=args.target_package,
         bypasses=args.bypasses,

@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class UntrustedContentShieldInput(BaseModel):
+class UntrustedContentShieldInput(ToolInput):
     """Parameters to shield and quarantine untrusted decompiled code or manifest data."""
 
     raw_content: str = Field(description="Raw decompiled code, manifest XML, or network payload.")
@@ -24,7 +25,7 @@ class UntrustedContentShieldInput(BaseModel):
     )
 
 
-class VaultSecretStoreInput(BaseModel):
+class VaultSecretStoreInput(ToolInput):
     """Parameters to store a sensitive credential in the local zero-knowledge vault."""
 
     key_name: str = Field(min_length=1, description="Identifier for the secret.")
@@ -34,7 +35,7 @@ class VaultSecretStoreInput(BaseModel):
     )
 
 
-class VaultSecretInjectInput(BaseModel):
+class VaultSecretInjectInput(ToolInput):
     """Parameters to inject a vaulted secret into a payload or template without LLM exposure."""
 
     key_name: str = Field(description="Secret identifier in vault.")
@@ -43,7 +44,7 @@ class VaultSecretInjectInput(BaseModel):
     )
 
 
-class BrowserHandoffTriggerInput(BaseModel):
+class BrowserHandoffTriggerInput(ToolInput):
     """Parameters to trigger human-in-the-loop browser handoff for OAuth/CAPTCHA."""
 
     target_url: str = Field(description="Destination authentication or challenge URL.")

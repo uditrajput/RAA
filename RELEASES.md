@@ -68,6 +68,12 @@
 - **Wireless Device Gateway & Android TV 10-Foot Studio (`wireless_*`, `tv_ui_redesign`, `visual_screendiff_verify`):** Cable-free Wi-Fi ADB pairing, resilient base64 APK push, Compose for TV Material 3 UI synthesis, and wireless Perfetto benchmarking.
 - **App Store & Google Play Compliance (`raa-app-store-compliance`):** Pre-submission store rejection pattern auditing, Data Safety / Privacy Manifest verification, and regulatory deadline tracking.
 
+#### Robustness & MCP Tool Hardening
+- **Strict `ToolInput` (`extra="forbid"`) Across All 379 Tools:** Migrated all remaining `BaseModel` tool input schemas to `ToolInput` and aligned CLI/tool schemas (`raa api flows --status`, `api_export_har --output`, `api_synthesize_spec` title/version, `flutter_dump_strings` `min_length`).
+- **Structured `RAAError` Boundaries:** Replaced raw `ValueError`, `KeyError`, `FileNotFoundError`, archive, and HTTP exceptions across services and tool handlers with structured `RAAError` subclasses (`InvalidArgumentsError`, `NotFoundError`, `InvalidArtifactError`, `StateError`, `EngineUnavailableError`).
+- **Policy & Path Containment:** Added `PROJECT_READ`/`STATIC_READ` scopes to required-`project_id` UI/doc tools and enforced `workspace.ensure_within` / `check_input_path` across unpacking, platform inspection, backup, API client/HAR export, dynamic trace/script output, and security diagram tools.
+- **Toolchain, MCP Mesh & ADB Reliability:** Added real SHA-256 verification and case-normalized `auto_path` in `ToolManagerService`, Windows `.cmd`/`.bat` executable resolution and secret env filtering in `McpMeshService`, and dynamic TTL-based device detection in `AdbService`.
+
 See [releases/RELEASE_v4.0.0.md](releases/RELEASE_v4.0.0.md) for the complete v4.0.0 release notes.
 
 ### v3.0.0 (Production Release — Phase 20: Offensive Security Operations & Autonomous Exploit Validation)

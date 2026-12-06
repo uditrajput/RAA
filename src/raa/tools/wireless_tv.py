@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class WirelessDeviceConnectInput(BaseModel):
+class WirelessDeviceConnectInput(ToolInput):
     """Parameters to connect or pair with an Android device over Wi-Fi."""
 
     host: str = Field(description="Target device IP address.")
@@ -27,7 +28,7 @@ class WirelessDeviceConnectInput(BaseModel):
     )
 
 
-class WirelessDeviceStatusInput(BaseModel):
+class WirelessDeviceStatusInput(ToolInput):
     """Parameters to check wireless device connection and port state."""
 
     device_id: str | None = Field(
@@ -35,7 +36,7 @@ class WirelessDeviceStatusInput(BaseModel):
     )
 
 
-class WirelessApkPushInput(BaseModel):
+class WirelessApkPushInput(ToolInput):
     """Parameters to push and install an APK over Wi-Fi with resilient chunking."""
 
     apk_path: str = Field(description="Local path to .apk binary file.")
@@ -48,7 +49,7 @@ class WirelessApkPushInput(BaseModel):
     )
 
 
-class TvUiRedesignInput(BaseModel):
+class TvUiRedesignInput(ToolInput):
     """Parameters to deconstruct TV UI and synthesize modern Android TV Compose Material 3."""
 
     target_input: str = Field(
@@ -62,7 +63,7 @@ class TvUiRedesignInput(BaseModel):
     )
 
 
-class VisualScreendiffVerifyInput(BaseModel):
+class VisualScreendiffVerifyInput(ToolInput):
     """Parameters to execute pixel-level visual regression between original and redesigned screens."""
 
     before_image: str = Field(description="Path to original screenshot image.")
@@ -71,13 +72,13 @@ class VisualScreendiffVerifyInput(BaseModel):
     blur_pii: bool = Field(default=False, description="Blur recognized PII/user text areas.")
 
 
-class WirelessPerfBenchmarkInput(BaseModel):
+class WirelessPerfBenchmarkInput(ToolInput):
     """Parameters to run wireless cold start and memory PSS benchmark."""
 
     package_name: str = Field(default="com.tv.app", description="Target application package name.")
 
 
-class AndroidDebloatInspectInput(BaseModel):
+class AndroidDebloatInspectInput(ToolInput):
     """Parameters to inspect installed Android packages and classify UAD safety tiers."""
 
     device_id: str = Field(
@@ -90,7 +91,7 @@ class AndroidDebloatInspectInput(BaseModel):
     )
 
 
-class AndroidDebloatApplyInput(BaseModel):
+class AndroidDebloatApplyInput(ToolInput):
     """Parameters to preview or apply rootless ADB debloating/restoration with undo scripts."""
 
     packages: list[str] = Field(description="Package names to disable or restore.")

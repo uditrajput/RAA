@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
 from raa.services.android.adb import AdbService
 
 logger = logging.getLogger(__name__)
@@ -33,7 +34,9 @@ def manage_termux_bundle(
     adb = adb_service or AdbService()
     valid_actions = {"list", "deploy", "exec", "clean"}
     if action not in valid_actions:
-        raise ValueError(f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}")
+        raise InvalidArgumentsError(
+            f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}"
+        )
 
     if action == "list":
         ls_out = adb.shell(f"ls -l {target_dir} 2>/dev/null", device_id=device_id).strip()
@@ -88,7 +91,7 @@ def manage_termux_bundle(
 
     if action == "exec":
         if not command:
-            raise ValueError("command is required for action='exec'")
+            raise InvalidArgumentsError("command is required for action='exec'")
 
         full_cmd = f"export PATH={target_dir}:$PATH && {command}"
         output = adb.shell(full_cmd, device_id=device_id)

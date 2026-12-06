@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from raa.errors import NotFoundError, RAAError
+from raa.errors import InvalidArtifactError, NotFoundError, RAAError
 from raa.services.artifacts import ArtifactService
 from raa.services.projects import ProjectService
 from raa.services.workspace import Workspace
@@ -114,57 +114,67 @@ class BackupService:
                 hint="Provide a valid path to an existing .raa.bundle.tar.gz file.",
             )
 
-        with tarfile.open(bundle_path, "r:gz") as tar:
-            try:
-                manifest_member = tar.getmember("manifest.json")
-                f = tar.extractfile(manifest_member)
-                if not f:
-                    raise ValueError("Empty manifest.json")
-                manifest = json.loads(f.read().decode("utf-8"))
-            except Exception as exc:
-                raise RAAError(
-                    "Invalid or corrupt backup bundle: manifest.json is missing or unreadable.",
-                    details={"code": "corrupt_backup"},
-                ) from exc
+        try:
+            with tarfile.open(bundle_path, "r:gz") as tar:
+                try:
+                    manifest_member = tar.getmember("manifest.json")
+                    f = tar.extractfile(manifest_member)
+                    if not f:
+                        raise ValueError("Empty manifest.json")
+                    manifest = json.loads(f.read().decode("utf-8"))
+                except Exception as exc:
+                    raise RAAError(
+                        "Invalid or corrupt backup bundle: manifest.json is missing or unreadable.",
+                        details={"code": "corrupt_backup"},
+                    ) from exc
 
-            # Verify bundle format
-            if manifest.get("format") != "raa.bundle.v1":
-                raise RAAError(
-                    f"Unsupported backup format: {manifest.get('format')}",
-                    details={"code": "unsupported_backup_format"},
+                # Verify bundle format
+                if manifest.get("format") != "raa.bundle.v1":
+                    raise RAAError(
+                        f"Unsupported backup format: {manifest.get('format')}",
+                        details={"code": "unsupported_backup_format"},
+                    )
+
+                # Create restored project
+                project_data = manifest["project"]
+                target_name = new_name or f"{project_data['name']} (Restored)"
+
+                new_project = self.projects.create(
+                    name=target_name,
+                    description=project_data.get("description", ""),
+                    scopes=project_data.get("scopes", []),
                 )
 
-            # Create restored project
-            project_data = manifest["project"]
-            target_name = new_name or f"{project_data['name']} (Restored)"
-
-            new_project = self.projects.create(
-                name=target_name,
-                description=project_data.get("description", ""),
-                scopes=project_data.get("scopes", []),
-            )
-
-            restored_artifacts = 0
-            for art_id, file_meta in manifest.get("files", {}).items():
-                arcname = file_meta.get("arcname", f"artifacts/{art_id}_{file_meta['filename']}")
-                try:
-                    member = tar.getmember(arcname)
-                    extracted = tar.extractfile(member)
-                    if not extracted:
-                        continue
-                    content = extracted.read()
-
-                    # Ingest artifact into restored project
-                    temp_art = self.workspace.tmp_dir / f"restore_{art_id}_{file_meta['filename']}"
-                    temp_art.parent.mkdir(parents=True, exist_ok=True)
-                    temp_art.write_bytes(content)
-                    self.artifacts.ingest_path(
-                        project_id=new_project.id,
-                        raw_path=str(temp_art),
+                restored_artifacts = 0
+                for art_id, file_meta in manifest.get("files", {}).items():
+                    arcname = file_meta.get(
+                        "arcname", f"artifacts/{art_id}_{file_meta['filename']}"
                     )
-                    restored_artifacts += 1
-                except KeyError:
-                    continue
+                    try:
+                        member = tar.getmember(arcname)
+                        extracted = tar.extractfile(member)
+                        if not extracted:
+                            continue
+                        content = extracted.read()
+
+                        # Ingest artifact into restored project
+                        temp_art = (
+                            self.workspace.tmp_dir / f"restore_{art_id}_{file_meta['filename']}"
+                        )
+                        temp_art.parent.mkdir(parents=True, exist_ok=True)
+                        temp_art.write_bytes(content)
+                        self.artifacts.ingest_path(
+                            project_id=new_project.id,
+                            raw_path=str(temp_art),
+                        )
+                        restored_artifacts += 1
+                    except KeyError:
+                        continue
+        except (tarfile.TarError, EOFError, OSError) as exc:
+            raise InvalidArtifactError(
+                f"Invalid or corrupt backup bundle: {bundle_path}",
+                hint="Provide a valid .raa.bundle.tar.gz archive created by admin_backup_create.",
+            ) from exc
 
         return {
             "restored_project_id": new_project.id,

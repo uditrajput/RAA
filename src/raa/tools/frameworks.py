@@ -14,6 +14,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -44,14 +45,14 @@ from raa.services.framework_inspectors import (
 )
 
 
-class FrameworkCapabilitiesInput(BaseModel):
+class FrameworkCapabilitiesInput(ToolInput):
     framework_id: str | None = Field(
         default=None,
         description="Optional framework identifier (flutter, react_native, unity, xamarin).",
     )
 
 
-class JobInput(BaseModel):
+class JobInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     job_id: str = Field(min_length=1, description="Completed analysis job ID.")
 
@@ -111,24 +112,30 @@ class DotnetGetTypeInput(JobInput):
     )
 
 
-class FlutterPatchTlsInput(BaseModel):
+class FlutterPatchTlsInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     artifact_id: str = Field(min_length=1, description="Target base Flutter artifact ID.")
     proxy_host: str = Field(default="10.0.2.2", description="Interception proxy hostname or IP.")
     proxy_port: int = Field(default=8080, ge=1, le=65535, description="Interception proxy port.")
 
 
-class FlutterDumpStringsInput(BaseModel):
+class FlutterDumpStringsInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     artifact_id: str = Field(min_length=1, description="Target Flutter artifact ID.")
+    min_length: int = Field(
+        default=4,
+        ge=1,
+        le=256,
+        description="Minimum string length to extract.",
+    )
 
 
-class UnityDumpMetadataInput(BaseModel):
+class UnityDumpMetadataInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     artifact_id: str = Field(min_length=1, description="Target Unity artifact ID.")
 
 
-class FlutterDartSnapshotInput(BaseModel):
+class FlutterDartSnapshotInput(ToolInput):
     snapshot_path: str | None = Field(
         default=None,
         description="Optional path to libapp.so or Dart snapshot file.",
@@ -139,7 +146,7 @@ class FlutterDartSnapshotInput(BaseModel):
     )
 
 
-class FlutterSslBypassInput(BaseModel):
+class FlutterSslBypassInput(ToolInput):
     architecture: str = Field(
         default="arm64",
         description="Target architecture for BoringSSL patch (arm64, x86_64).",
@@ -150,7 +157,7 @@ class FlutterSslBypassInput(BaseModel):
     )
 
 
-class FlutterEngineProxyInput(BaseModel):
+class FlutterEngineProxyInput(ToolInput):
     libflutter_path: str | None = Field(
         default=None,
         description="Path to libflutter.so to patch.",
@@ -171,14 +178,14 @@ class FlutterEngineProxyInput(BaseModel):
     )
 
 
-class HermesBundleExtractInput(BaseModel):
+class HermesBundleExtractInput(ToolInput):
     bundle_path: str | None = Field(
         default=None,
         description="Path to APK or Hermes bundle file.",
     )
 
 
-class HermesDecompileInput(BaseModel):
+class HermesDecompileInput(ToolInput):
     bundle_path: str | None = Field(
         default=None,
         description="Optional path to Hermes bytecode bundle file.",
@@ -189,7 +196,7 @@ class HermesDecompileInput(BaseModel):
     )
 
 
-class SkipSwiftFrameworkInspectInput(BaseModel):
+class SkipSwiftFrameworkInspectInput(ToolInput):
     """Parameters to inspect Skip Swift transpiler signatures and reconstruct models."""
 
     apk_path: str | None = Field(default=None, description="Path to target Android APK file.")

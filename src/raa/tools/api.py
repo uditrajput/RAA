@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import contextlib
+import json
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from raa.domain.api import OpenAPISpec
+from raa.errors import InvalidArgumentsError
 from raa.policy.scopes import EXPORT_RAW, EXPORT_WRITE, NETWORK_CAPTURE, NETWORK_CRAWL, PROJECT_READ
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -27,7 +30,7 @@ from raa.services.api.web_recon import crawl_backend_surface
 # --- Input Models ---
 
 
-class ApiCaptureStartInput(BaseModel):
+class ApiCaptureStartInput(ToolInput):
     """Parameters to start an authorized API capture session."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -41,21 +44,21 @@ class ApiCaptureStartInput(BaseModel):
     )
 
 
-class ApiCaptureStopInput(BaseModel):
+class ApiCaptureStopInput(ToolInput):
     """Parameters to stop an active API capture session."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     session_id: str = Field(min_length=1, description="Active capture session ID.")
 
 
-class ApiCaptureStatusInput(BaseModel):
+class ApiCaptureStatusInput(ToolInput):
     """Parameters to query capture session status and flow metrics."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     session_id: str | None = Field(default=None, description="Optional specific session ID.")
 
 
-class ApiListFlowsInput(BaseModel):
+class ApiListFlowsInput(ToolInput):
     """Parameters to query paginated, filtered network flow records."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -66,20 +69,20 @@ class ApiListFlowsInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Offset index.")
 
 
-class ApiGetFlowInput(BaseModel):
+class ApiGetFlowInput(ToolInput):
     """Parameters to retrieve a single normalized flow record."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     flow_id: str = Field(min_length=1, description="Target flow record ID.")
 
 
-class ApiClusterOperationsInput(BaseModel):
+class ApiClusterOperationsInput(ToolInput):
     """Parameters to cluster recorded flows into de-duplicated operations."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
 
 
-class ApiListOperationsInput(BaseModel):
+class ApiListOperationsInput(ToolInput):
     """Parameters to list clustered operations catalogue."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -87,21 +90,21 @@ class ApiListOperationsInput(BaseModel):
     offset: int = Field(default=0, ge=0, description="Offset index.")
 
 
-class ApiGetOperationInput(BaseModel):
+class ApiGetOperationInput(ToolInput):
     """Parameters to retrieve a specific operation cluster."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     operation_id: str = Field(min_length=1, description="Operation ID.")
 
 
-class ApiInferSchemasInput(BaseModel):
+class ApiInferSchemasInput(ToolInput):
     """Parameters to infer request/response schemas from flow samples."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     operation_id: str | None = Field(default=None, description="Optional specific operation ID.")
 
 
-class ApiGenerateSpecInput(BaseModel):
+class ApiGenerateSpecInput(ToolInput):
     """Parameters to generate an OpenAPI 3.1 specification."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -109,7 +112,7 @@ class ApiGenerateSpecInput(BaseModel):
     version: str = Field(default="1.0.0", description="API version.")
 
 
-class ApiGenerateClientInput(BaseModel):
+class ApiGenerateClientInput(ToolInput):
     """Parameters to generate and smoke-test an API client."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -119,14 +122,14 @@ class ApiGenerateClientInput(BaseModel):
     )
 
 
-class ApiRunContractTestsInput(BaseModel):
+class ApiRunContractTestsInput(ToolInput):
     """Parameters to validate flows against the OpenAPI contract."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     operation_id: str | None = Field(default=None, description="Optional specific operation ID.")
 
 
-class ApiDiffContractsInput(BaseModel):
+class ApiDiffContractsInput(ToolInput):
     """Parameters to compare two OpenAPI specifications and detect drift."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
@@ -139,22 +142,25 @@ class ApiDiffContractsInput(BaseModel):
     )
 
 
-class ApiGetDriftInput(BaseModel):
+class ApiGetDriftInput(ToolInput):
     """Parameters to query recorded drift findings."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
 
 
-class ApiExportHarInput(BaseModel):
+class ApiExportHarInput(ToolInput):
     """Parameters to export redacted flows as a standard HAR 1.2 file."""
 
     project_id: str = Field(min_length=1, description="Target project ID.")
     flow_ids: list[str] | None = Field(
         default=None, description="Optional specific flow IDs to include."
     )
+    output_path: str | None = Field(
+        default=None, description="Optional output HAR file path within the workspace."
+    )
 
 
-class ApiSynthesizeSpecInput(BaseModel):
+class ApiSynthesizeSpecInput(ToolInput):
     """Parameters to synthesize OpenAPI 3.1 specification using api-anything route clustering."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -164,9 +170,11 @@ class ApiSynthesizeSpecInput(BaseModel):
     )
     include_headers: bool = Field(default=False, description="Whether to include custom headers.")
     format: str = Field(default="json", description="Output format: json, yaml.")
+    title: str | None = Field(default=None, description="Optional OpenAPI info.title override.")
+    version: str | None = Field(default=None, description="Optional OpenAPI info.version override.")
 
 
-class ApiExportPostmanInput(BaseModel):
+class ApiExportPostmanInput(ToolInput):
     """Parameters to export synthesized endpoints to Postman Collection v2.1."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -174,7 +182,7 @@ class ApiExportPostmanInput(BaseModel):
     base_url_variable: str = Field(default="baseUrl", description="Base URL variable name.")
 
 
-class ApiExportHoppscotchInput(BaseModel):
+class ApiExportHoppscotchInput(ToolInput):
     """Parameters to export synthesized endpoints to Hoppscotch v2 JSON collection."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -182,7 +190,7 @@ class ApiExportHoppscotchInput(BaseModel):
     base_url: str = Field(default="<<baseUrl>>", description="Hoppscotch environment base URL.")
 
 
-class CrawlEndpointDocsInput(BaseModel):
+class CrawlEndpointDocsInput(ToolInput):
     """Parameters to autonomously extract REST API endpoints and schemas from documentation."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -195,7 +203,7 @@ class CrawlEndpointDocsInput(BaseModel):
     )
 
 
-class CrawlPrivacyPolicyAuditInput(BaseModel):
+class CrawlPrivacyPolicyAuditInput(ToolInput):
     """Parameters to cross-audit remote privacy policy claims against APK permissions."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -208,7 +216,7 @@ class CrawlPrivacyPolicyAuditInput(BaseModel):
     )
 
 
-class NetIpIntelInput(BaseModel):
+class NetIpIntelInput(ToolInput):
     """Parameters to query backend IP intelligence and ASN data."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -220,7 +228,7 @@ class NetIpIntelInput(BaseModel):
     )
 
 
-class NetCtiReputationCheckInput(BaseModel):
+class NetCtiReputationCheckInput(ToolInput):
     """Parameters to check endpoints/IPs against CTI threat intelligence feeds."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -230,7 +238,7 @@ class NetCtiReputationCheckInput(BaseModel):
     )
 
 
-class ApiSemanticWafAuditInput(BaseModel):
+class ApiSemanticWafAuditInput(ToolInput):
     """Parameters to execute AST semantic injection vulnerability audit on mobile API requests."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -247,7 +255,7 @@ class ApiSemanticWafAuditInput(BaseModel):
     )
 
 
-class ApiBypass403TestInput(BaseModel):
+class ApiBypass403TestInput(ToolInput):
     """Parameters to generate 401/403 access control bypass mutations."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -258,7 +266,7 @@ class ApiBypass403TestInput(BaseModel):
     )
 
 
-class ApiBackendReconInput(BaseModel):
+class ApiBackendReconInput(ToolInput):
     """Parameters to crawl extracted mobile backend URLs for endpoints, subdomains, and secrets."""
 
     project_id: str = Field(min_length=1, description="Target project ID with network.crawl scope.")
@@ -267,7 +275,7 @@ class ApiBackendReconInput(BaseModel):
     max_pages: int = Field(default=25, ge=1, le=200, description="Maximum pages to fetch.")
 
 
-class ApiRotatingProxySessionInput(BaseModel):
+class ApiRotatingProxySessionInput(ToolInput):
     """Parameters to create multi-region cloud gateway rotating proxy session."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -406,6 +414,8 @@ async def _api_generate_spec(ctx: ToolContext, args: ApiGenerateSpecInput) -> To
 
 async def _api_generate_client(ctx: ToolContext, args: ApiGenerateClientInput) -> ToolOutcome:
     out_p = Path(args.output_dir) if args.output_dir else None
+    if out_p is not None:
+        ctx.runtime.workspace.ensure_within(out_p, ctx.runtime.workspace.root)
     res = ctx.runtime.api.generate_client(
         project_id=args.project_id,
         language=args.language,
@@ -423,7 +433,14 @@ async def _api_run_contract_tests(ctx: ToolContext, args: ApiRunContractTestsInp
 
 
 async def _api_diff_contracts(ctx: ToolContext, args: ApiDiffContractsInput) -> ToolOutcome:
-    cand = OpenAPISpec.model_validate(args.candidate_spec)
+    try:
+        cand = OpenAPISpec.model_validate(args.candidate_spec)
+    except ValidationError as exc:
+        raise InvalidArgumentsError(
+            "Invalid candidate OpenAPI specification.",
+            hint="Provide a valid OpenAPI 3.x specification dictionary.",
+            details={"errors": exc.errors()},
+        ) from exc
     findings = ctx.runtime.api.diff_specs(
         project_id=args.project_id,
         candidate_spec=cand,
@@ -442,11 +459,21 @@ async def _api_get_drift(ctx: ToolContext, args: ApiGetDriftInput) -> ToolOutcom
     return ToolOutcome(data=res)
 
 
+def _write_har_output(ctx: ToolContext, output_path: str, payload: dict[str, Any]) -> None:
+    target = Path(output_path)
+    ctx.runtime.workspace.ensure_within(target, ctx.runtime.workspace.root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    payload["output_path"] = str(target)
+
+
 async def _api_export_har(ctx: ToolContext, args: ApiExportHarInput) -> ToolOutcome:
     res = ctx.runtime.api.export_har(
         project_id=args.project_id,
         flow_ids=args.flow_ids,
     )
+    if args.output_path:
+        _write_har_output(ctx, args.output_path, res)
     return ToolOutcome(data=res)
 
 
@@ -458,6 +485,10 @@ async def _api_synthesize_spec(ctx: ToolContext, args: ApiSynthesizeSpecInput) -
         include_headers=args.include_headers,
         format=args.format,
     )
+    if args.title and isinstance(res.get("spec"), dict):
+        res["spec"].setdefault("info", {})["title"] = args.title
+    if args.version and isinstance(res.get("spec"), dict):
+        res["spec"].setdefault("info", {})["version"] = args.version
     return ToolOutcome(data=res)
 
 
