@@ -115,6 +115,14 @@ class UnpackingService:
 
         return report
 
+    def _validate_input_file(self, path: Path) -> Path:
+        if self.workspace.is_within(path, self.workspace.root):
+            return path
+        return self.workspace.check_input_path(
+            str(path),
+            self.artifacts.settings.resolved_input_roots(),
+        )
+
     def extract_payloads(
         self,
         project_id: str,
@@ -123,7 +131,11 @@ class UnpackingService:
     ) -> UnpackExtractionReport:
         """Statically carve and extract embedded DEX, ZIP, or encrypted payload containers."""
         aid, apk_path = self._resolve_apk_path(project_id, artifact_id)
-        target_dir = output_dir or (self.get_unpack_dir(project_id) / "carved")
+        if output_dir is not None:
+            self.workspace.ensure_within(output_dir, self.workspace.root)
+            target_dir = output_dir
+        else:
+            target_dir = self.get_unpack_dir(project_id) / "carved"
         report = extract_static_payloads(apk_path, target_dir, artifact_id=aid)
         report.project_id = project_id
 
@@ -156,7 +168,8 @@ class UnpackingService:
         reanalyze: bool = False,
     ) -> UnpackVerificationReport:
         """Validate structural completeness, checksums, and real bytecode of a DEX dump."""
-        report = verify_dex_dump(file_path)
+        validated_path = self._validate_input_file(file_path)
+        report = verify_dex_dump(validated_path)
 
         # If reanalyze requested and valid, ingest into project artifact repository
         if reanalyze and report.status.value in ("complete", "partial"):
@@ -222,7 +235,8 @@ class UnpackingService:
         stack_trace: str | None = None,
     ) -> RetraceReport:
         """Parse ProGuard mapping file, retrace stack traces, and report coverage."""
-        report = execute_retrace(mapping_path, stack_trace)
+        validated_mapping = self._validate_input_file(mapping_path)
+        report = execute_retrace(validated_mapping, stack_trace)
 
         self.evidence.add(
             project_id=project_id,

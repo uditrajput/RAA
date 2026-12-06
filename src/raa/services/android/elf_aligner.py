@@ -12,6 +12,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from raa.errors import NotFoundError
+
 ELF_MAGIC = b"\x7fELF"
 PT_LOAD = 1
 PAGE_SIZE_4KB = 4096  # 0x1000
@@ -139,7 +141,7 @@ def audit_apk_16kb_alignment(apk_path: str | Path) -> dict[str, Any]:
     """Audit all native shared objects (.so) inside an APK for Android 15 16KB compatibility."""
     path = Path(apk_path)
     if not path.is_file():
-        raise FileNotFoundError(f"APK file not found: {path}")
+        raise NotFoundError(f"APK file not found: {path}")
 
     results: list[dict[str, Any]] = []
     total_so_files = 0

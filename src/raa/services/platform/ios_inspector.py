@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, cast
 
+from raa.errors import InvalidArtifactError, NotFoundError
+
 logger = logging.getLogger(__name__)
 
 # Mach-O Magic constants
@@ -64,13 +66,13 @@ def disassemble_macho(
     if isinstance(binary_path_or_bytes, (str, Path)):
         p = Path(binary_path_or_bytes)
         if not p.exists():
-            raise FileNotFoundError(f"Mach-O binary not found: {p}")
+            raise NotFoundError(f"Mach-O binary not found: {p}")
         raw_data = p.read_bytes()
     else:
         raw_data = binary_path_or_bytes
 
     if len(raw_data) < 32:
-        raise ValueError("Binary data too short for Mach-O header")
+        raise InvalidArtifactError("Binary data too short for Mach-O header")
 
     magic = struct.unpack(">I", raw_data[:4])[0]
     is_little = False
@@ -89,9 +91,9 @@ def disassemble_macho(
             offset = struct.unpack(">I", raw_data[16:20])[0]
             size = struct.unpack(">I", raw_data[20:24])[0]
             return disassemble_macho(raw_data[offset : offset + size], deep_symbols=deep_symbols)
-        raise ValueError("Invalid FAT universal Mach-O header")
+        raise InvalidArtifactError("Invalid FAT universal Mach-O header")
     else:
-        raise ValueError(f"Unrecognized Mach-O magic: 0x{magic:08X}")
+        raise InvalidArtifactError(f"Unrecognized Mach-O magic: 0x{magic:08X}")
 
     fmt_prefix = "<" if is_little else ">"
     cputype, _, _, ncmds, _, _ = struct.unpack(
@@ -171,7 +173,7 @@ def inspect_ios_ipa(
     """Parse iOS .ipa application container, Info.plist, and Mach-O binary."""
     p = Path(ipa_path)
     if not p.exists():
-        raise FileNotFoundError(f"IPA file not found: {p}")
+        raise NotFoundError(f"IPA file not found: {p}")
 
     app_name = None
     info_plist_dict: dict[str, Any] = {}
@@ -179,7 +181,12 @@ def inspect_ios_ipa(
     macho_summary: dict[str, Any] = {}
     file_list: list[str] = []
 
-    with zipfile.ZipFile(p, "r") as zf:
+    try:
+        zf_ctx = zipfile.ZipFile(p, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise InvalidArtifactError(f"Invalid IPA archive: {p}") from exc
+
+    with zf_ctx as zf:
         file_list = zf.namelist()
 
         # Identify app bundle path

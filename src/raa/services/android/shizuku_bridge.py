@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
 from raa.services.android.adb import AdbService
 
 logger = logging.getLogger(__name__)
@@ -75,11 +76,13 @@ def execute_shizuku_command(
     actual_cmd = command
     if action == "grant_permission":
         if not package_name or not permission:
-            raise ValueError("package_name and permission are required for grant_permission")
+            raise InvalidArgumentsError(
+                "package_name and permission are required for grant_permission"
+            )
         actual_cmd = f"pm grant {package_name} {permission}"
     elif action == "set_appop":
         if not package_name or not appop:
-            raise ValueError("package_name and appop are required for set_appop")
+            raise InvalidArgumentsError("package_name and appop are required for set_appop")
         actual_cmd = f"appops set {package_name} {appop} {mode}"
 
     # Execution backend selection

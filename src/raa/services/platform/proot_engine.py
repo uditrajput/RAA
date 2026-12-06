@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
 from raa.services.android.adb import AdbService
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,9 @@ def manage_proot_workspace(
     adb = adb_service or AdbService()
     valid_actions = {"status", "init", "exec", "install_pkg", "purge"}
     if action not in valid_actions:
-        raise ValueError(f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}")
+        raise InvalidArgumentsError(
+            f"Invalid action '{action}'. Expected one of {sorted(valid_actions)}"
+        )
 
     if action == "status":
         check_out = adb.shell(
@@ -74,7 +77,7 @@ def manage_proot_workspace(
 
     if action == "exec":
         if not command:
-            raise ValueError("command must be provided for action='exec'")
+            raise InvalidArgumentsError("command must be provided for action='exec'")
 
         full_cmd = (
             f"proot -0 -r {workspace_dir} -b /sdcard -b /dev -w /root "

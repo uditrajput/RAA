@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class OpenSetupUiInput(BaseModel):
+class OpenSetupUiInput(ToolInput):
     """Parameters to launch or retrieve the interactive setup console."""
 
     auto_open_browser: bool = Field(
@@ -23,19 +24,19 @@ class OpenSetupUiInput(BaseModel):
     port: int = Field(default=8765, ge=1024, le=65535, description="Local web console port.")
 
 
-class SetupStateGetInput(BaseModel):
+class SetupStateGetInput(ToolInput):
     """Parameters to inspect current onboarding state and preferences."""
 
     pass
 
 
-class SetupSkipRegisterInput(BaseModel):
+class SetupSkipRegisterInput(ToolInput):
     """Parameters to register a skip action and switch to pure-Python engines."""
 
     pass
 
 
-class SetupReopenRequestInput(BaseModel):
+class SetupReopenRequestInput(ToolInput):
     """Parameters to request reopening the setup console on-demand."""
 
     pass

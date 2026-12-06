@@ -4,19 +4,21 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from raa.errors import InvalidArgumentsError, NotFoundError
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class McpMeshConnectInput(BaseModel):
+class McpMeshConnectInput(ToolInput):
     """Parameters to connect a third-party external MCP server."""
 
     name: str = Field(min_length=1, description="Identifier for external MCP server.")
@@ -30,38 +32,38 @@ class McpMeshConnectInput(BaseModel):
     display_name: str = Field(default="", description="Human-readable title.")
 
 
-class McpMeshDisconnectInput(BaseModel):
+class McpMeshDisconnectInput(ToolInput):
     """Parameters to disconnect an external MCP server."""
 
     name: str = Field(description="Name of the MCP server to disconnect.")
 
 
-class McpMeshListInput(BaseModel):
+class McpMeshListInput(ToolInput):
     """Parameters to list all configured and active external MCP servers."""
 
     pass
 
 
-class McpMeshInspectInput(BaseModel):
+class McpMeshInspectInput(ToolInput):
     """Parameters to inspect schemas and capabilities of a connected MCP server."""
 
     name: str = Field(description="Name of the MCP server to inspect.")
 
 
-class McpMeshTestInput(BaseModel):
+class McpMeshTestInput(ToolInput):
     """Parameters to execute a ping/handshake test against an external MCP server."""
 
     name: str = Field(description="Name of the MCP server to test.")
 
 
-class McpMeshToggleInput(BaseModel):
+class McpMeshToggleInput(ToolInput):
     """Parameters to enable or disable an external MCP connector."""
 
     name: str = Field(description="Name of the MCP server to toggle.")
     enabled: bool = Field(description="True to enable, False to disable.")
 
 
-class McpMeshListToolsInput(BaseModel):
+class McpMeshListToolsInput(ToolInput):
     """Parameters to live-discover tools and schemas from a connected MCP server."""
 
     name: str = Field(
@@ -70,7 +72,7 @@ class McpMeshListToolsInput(BaseModel):
     timeout_seconds: float = Field(default=30.0, ge=1.0, le=300.0)
 
 
-class McpMeshCallInput(BaseModel):
+class McpMeshCallInput(ToolInput):
     """Parameters to forward a tool call to a connected external MCP server."""
 
     server_name: str = Field(
@@ -85,38 +87,54 @@ class McpMeshCallInput(BaseModel):
 
 
 async def _mcp_mesh_connect(ctx: ToolContext, args: McpMeshConnectInput) -> ToolOutcome:
-    res = ctx.runtime.mcp_mesh.connect(
-        name=args.name,
-        transport=args.transport,
-        command=args.command,
-        url=args.url,
-        display_name=args.display_name,
-    )
+    try:
+        res = ctx.runtime.mcp_mesh.connect(
+            name=args.name,
+            transport=args.transport,
+            command=args.command,
+            url=args.url,
+            display_name=args.display_name,
+        )
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _mcp_mesh_disconnect(ctx: ToolContext, args: McpMeshDisconnectInput) -> ToolOutcome:
-    res = ctx.runtime.mcp_mesh.disconnect(name=args.name)
+    try:
+        res = ctx.runtime.mcp_mesh.disconnect(name=args.name)
+    except KeyError as exc:
+        raise NotFoundError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _mcp_mesh_list(ctx: ToolContext, args: McpMeshListInput) -> ToolOutcome:
+    del args
     servers = ctx.runtime.mcp_mesh.list_connectors()
     return ToolOutcome(data={"servers": servers, "total": len(servers)})
 
 
 async def _mcp_mesh_inspect(ctx: ToolContext, args: McpMeshInspectInput) -> ToolOutcome:
-    res = ctx.runtime.mcp_mesh.inspect_server(name=args.name)
+    try:
+        res = ctx.runtime.mcp_mesh.inspect_server(name=args.name)
+    except KeyError as exc:
+        raise NotFoundError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _mcp_mesh_test(ctx: ToolContext, args: McpMeshTestInput) -> ToolOutcome:
-    res = ctx.runtime.mcp_mesh.test_ping(name=args.name)
+    try:
+        res = ctx.runtime.mcp_mesh.test_ping(name=args.name)
+    except KeyError as exc:
+        raise NotFoundError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _mcp_mesh_toggle(ctx: ToolContext, args: McpMeshToggleInput) -> ToolOutcome:
-    res = ctx.runtime.mcp_mesh.toggle(name=args.name, enabled=args.enabled)
+    try:
+        res = ctx.runtime.mcp_mesh.toggle(name=args.name, enabled=args.enabled)
+    except KeyError as exc:
+        raise NotFoundError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 

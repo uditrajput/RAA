@@ -4217,7 +4217,7 @@ def api_flows_cmd(
                 "project_id": project_id,
                 "host": host,
                 "method": method,
-                "status_code": status_code,
+                "status": status_code,
                 "limit": limit,
                 "offset": offset,
             },

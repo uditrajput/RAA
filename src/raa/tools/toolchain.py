@@ -2,25 +2,27 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from raa.errors import InvalidArgumentsError
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import CORE
 
 
-class ToolManagerListInput(BaseModel):
+class ToolManagerListInput(ToolInput):
     """Parameters to query current tool installations."""
 
     pass
 
 
-class ToolManagerDownloadInput(BaseModel):
+class ToolManagerDownloadInput(ToolInput):
     """Parameters to download and unpack reversing tool binaries."""
 
     tool_name: str = Field(
@@ -29,13 +31,13 @@ class ToolManagerDownloadInput(BaseModel):
     force: bool = Field(default=False, description="Force re-download even if already installed.")
 
 
-class ToolManagerVerifyInput(BaseModel):
+class ToolManagerVerifyInput(ToolInput):
     """Parameters to cryptographically verify tool binary checksums."""
 
     tool_name: str = Field(description="Tool identifier to verify.")
 
 
-class ToolManagerAutoPathInput(BaseModel):
+class ToolManagerAutoPathInput(ToolInput):
     """Parameters to dynamically inject tool binaries into the system PATH."""
 
     tool_name: str | None = Field(
@@ -43,44 +45,58 @@ class ToolManagerAutoPathInput(BaseModel):
     )
 
 
-class ToolManagerDeleteInput(BaseModel):
+class ToolManagerDeleteInput(ToolInput):
     """Parameters to safely uninstall tool binaries and reclaim disk space."""
 
     tool_name: str = Field(description="Tool identifier to delete.")
 
 
-class ToolManagerStatusInput(BaseModel):
+class ToolManagerStatusInput(ToolInput):
     """Parameters to query overall toolchain health and readiness."""
 
     pass
 
 
 async def _tool_manager_list(ctx: ToolContext, args: ToolManagerListInput) -> ToolOutcome:
+    del args
     tools = ctx.runtime.tool_manager.list_tools()
     return ToolOutcome(data={"tools": tools, "total": len(tools)})
 
 
 async def _tool_manager_download(ctx: ToolContext, args: ToolManagerDownloadInput) -> ToolOutcome:
-    res = ctx.runtime.tool_manager.download_tool(name=args.tool_name, force=args.force)
+    try:
+        res = ctx.runtime.tool_manager.download_tool(name=args.tool_name, force=args.force)
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _tool_manager_verify(ctx: ToolContext, args: ToolManagerVerifyInput) -> ToolOutcome:
-    res = ctx.runtime.tool_manager.verify_tool(name=args.tool_name)
+    try:
+        res = ctx.runtime.tool_manager.verify_tool(name=args.tool_name)
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _tool_manager_auto_path(ctx: ToolContext, args: ToolManagerAutoPathInput) -> ToolOutcome:
-    res = ctx.runtime.tool_manager.auto_path(name=args.tool_name)
+    try:
+        res = ctx.runtime.tool_manager.auto_path(name=args.tool_name)
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _tool_manager_delete(ctx: ToolContext, args: ToolManagerDeleteInput) -> ToolOutcome:
-    res = ctx.runtime.tool_manager.delete_tool(name=args.tool_name)
+    try:
+        res = ctx.runtime.tool_manager.delete_tool(name=args.tool_name)
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 
 async def _tool_manager_status(ctx: ToolContext, args: ToolManagerStatusInput) -> ToolOutcome:
+    del args
     res = ctx.runtime.tool_manager.get_status()
     return ToolOutcome(data=res)
 

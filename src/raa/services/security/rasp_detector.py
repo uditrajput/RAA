@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from raa.errors import InvalidArgumentsError, InvalidArtifactError, NotFoundError
+
 logger = logging.getLogger(__name__)
 
 KNOWN_FRAMEWORKS: dict[str, dict[str, Any]] = {
@@ -109,7 +111,7 @@ def scan_rasp_signatures(
     """Scan an APK or project directory for RASP and tamper detection signatures."""
     target = Path(target_path)
     if not target.exists():
-        raise FileNotFoundError(f"Target path does not exist: {target_path}")
+        raise NotFoundError(f"Target path does not exist: {target_path}")
 
     files_to_scan: list[tuple[str, bytes]] = []
 
@@ -121,7 +123,7 @@ def scan_rasp_signatures(
                         data = zf.read(name)
                         files_to_scan.append((name, data))
         except Exception as err:
-            raise ValueError(f"Failed to read archive {target_path}: {err}") from err
+            raise InvalidArtifactError(f"Failed to read archive {target_path}: {err}") from err
     elif target.is_dir():
         for root, _, filenames in os.walk(target):
             for fname in filenames:
@@ -135,7 +137,7 @@ def scan_rasp_signatures(
                     except Exception as err:
                         logger.debug("Failed reading %s: %s", fpath, err)
     else:
-        raise ValueError(f"Target must be an APK archive or directory: {target_path}")
+        raise InvalidArgumentsError(f"Target must be an APK archive or directory: {target_path}")
 
     detected_frameworks: list[dict[str, Any]] = []
     category_findings: dict[str, list[dict[str, Any]]] = {cat: [] for cat in DETECTION_CATEGORIES}

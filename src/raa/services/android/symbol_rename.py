@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
+
 
 class SymbolRenameRegistry:
     """In-memory and file-backed symbol rename registry for a project."""
@@ -28,7 +30,7 @@ class SymbolRenameRegistry:
         elif symbol_type == "field":
             self.field_mappings[original] = renamed
         else:
-            raise ValueError(
+            raise InvalidArgumentsError(
                 f"Unknown symbol_type: {symbol_type}. Must be 'class', 'method', or 'field'."
             )
 

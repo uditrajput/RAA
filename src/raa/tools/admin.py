@@ -179,13 +179,19 @@ async def _admin_sbom_generate(ctx: ToolContext, args: AdminSbomGenerateInput) -
 
 async def _admin_backup_create(ctx: ToolContext, args: AdminBackupCreateInput) -> ToolOutcome:
     out_path = Path(args.output_path) if args.output_path else None
+    if out_path is not None:
+        ctx.runtime.workspace.ensure_within(out_path, ctx.runtime.workspace.root)
     res = ctx.runtime.backup.create_backup(project_id=args.project_id, output_path=out_path)
     return ToolOutcome(data=res)
 
 
 async def _admin_backup_restore(ctx: ToolContext, args: AdminBackupRestoreInput) -> ToolOutcome:
+    bundle_path = Path(args.bundle_path)
+    if not ctx.runtime.workspace.is_within(bundle_path, ctx.runtime.workspace.root):
+        roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+        bundle_path = ctx.runtime.workspace.check_input_path(args.bundle_path, roots)
     res = ctx.runtime.backup.restore_backup(
-        bundle_path=Path(args.bundle_path),
+        bundle_path=bundle_path,
         new_name=args.new_name,
     )
     return ToolOutcome(data=res)

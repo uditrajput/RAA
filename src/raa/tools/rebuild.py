@@ -19,6 +19,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -27,7 +28,7 @@ from raa.registry.profiles import CORE
 # --- Input Models ---
 
 
-class TestGenerateInput(BaseModel):
+class TestGenerateInput(ToolInput):
     """Parameters to generate automated UI or API tests from analysis evidence."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -46,7 +47,7 @@ class TestGenerateInput(BaseModel):
     )
 
 
-class TestRunInput(BaseModel):
+class TestRunInput(ToolInput):
     """Parameters to execute a test suite against an authorized target environment."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -55,7 +56,7 @@ class TestRunInput(BaseModel):
     device_id: str | None = Field(default=None, description="Optional target leased device ID.")
 
 
-class ApkPatchInput(BaseModel):
+class ApkPatchInput(ToolInput):
     """Parameters to plan and apply authorized modifications to an APK container."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -76,14 +77,14 @@ class ApkPatchInput(BaseModel):
     )
 
 
-class ApkSignInput(BaseModel):
+class ApkSignInput(ToolInput):
     """Parameters to sign an APK container with test or project credentials."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
     artifact_id: str = Field(min_length=1, description="Target artifact identifier to sign.")
 
 
-class DeviceInstallInput(BaseModel):
+class DeviceInstallInput(ToolInput):
     """Parameters to install an APK onto a leased Android device."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -91,7 +92,7 @@ class DeviceInstallInput(BaseModel):
     artifact_id: str = Field(min_length=1, description="Artifact identifier to install.")
 
 
-class VerifyBehaviorInput(BaseModel):
+class VerifyBehaviorInput(ToolInput):
     """Parameters to compare behavioral divergence between baseline and patched artifacts."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -105,7 +106,7 @@ class VerifyBehaviorInput(BaseModel):
     )
 
 
-class ElfAlign16KbInput(BaseModel):
+class ElfAlign16KbInput(ToolInput):
     """Parameters to audit and patch native ELF libraries for Android 15 16KB alignment."""
 
     project_id: str = Field(min_length=1, description="Target project identifier.")
@@ -116,7 +117,7 @@ class ElfAlign16KbInput(BaseModel):
     )
 
 
-class RebuildAgentsSpecGenerateInput(BaseModel):
+class RebuildAgentsSpecGenerateInput(ToolInput):
     """Parameters to generate standardized repository-level AGENTS.md contract."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")

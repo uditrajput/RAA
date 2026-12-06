@@ -13,6 +13,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -23,7 +24,7 @@ from raa.services.android.jni import map_jni_methods
 from raa.services.inspection import read_archive_member
 
 
-class JobInput(BaseModel):
+class JobInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     job_id: str = Field(min_length=1, description="Completed analysis job ID.")
 
@@ -57,7 +58,7 @@ class JniMapInput(JobInput):
     offset: int = Field(default=0, ge=0)
 
 
-class NativeListLibrariesInput(BaseModel):
+class NativeListLibrariesInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
 

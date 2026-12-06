@@ -10,6 +10,7 @@ from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -24,7 +25,7 @@ from raa.services.semantic_compose import diff_compose_parity, modernize_xml_to_
 
 
 # Input schemas
-class UIJobInput(BaseModel):
+class UIJobInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     job_id: str = Field(min_length=1, description="Completed analysis job ID.")
 
@@ -66,7 +67,7 @@ class UIGetSourceCorrelationsInput(UIJobInput):
     offset: int = Field(default=0, ge=0)
 
 
-class UIStartCaptureSessionInput(BaseModel):
+class UIStartCaptureSessionInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     device_id: str = Field(default="emulator-5554", description="ADB device or emulator ID.")
     model: str = Field(default="Pixel_7", description="Device model name.")
@@ -81,7 +82,7 @@ class UICaptureScreenshotInput(UIJobInput):
     )
 
 
-class UIRecordTransitionInput(BaseModel):
+class UIRecordTransitionInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project ID.")
     source_screen_id: str = Field(min_length=1, description="Source screen ID.")
     target_screen_id: str = Field(min_length=1, description="Target screen ID.")
@@ -106,7 +107,7 @@ class UIToCodeInput(UIJobInput):
     )
 
 
-class UIRuntimeCaptureInput(BaseModel):
+class UIRuntimeCaptureInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     artifact_id: str | None = Field(
         default=None, description="Optional target artifact identifier."
@@ -116,14 +117,14 @@ class UIRuntimeCaptureInput(BaseModel):
     screen_name: str | None = Field(default=None, description="Optional screen name.")
 
 
-class UIWebviewInspectInput(BaseModel):
+class UIWebviewInspectInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     device_id: str | None = Field(default=None, description="Optional target device ID.")
     cdp_port: int = Field(default=9222, description="CDP remote debugging port.")
     target_filter: str | None = Field(default=None, description="Optional URL or title filter.")
 
 
-class UIRedesignGenerateInput(BaseModel):
+class UIRedesignGenerateInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     screen_id: str = Field(min_length=1, description="Target screen identifier.")
     target_framework: Literal["compose", "react-native", "tailwind"] = Field(
@@ -137,7 +138,7 @@ class UIRedesignGenerateInput(BaseModel):
     )
 
 
-class UIVisualCompareInput(BaseModel):
+class UIVisualCompareInput(ToolInput):
     project_id: str = Field(min_length=1, description="Target project identifier.")
     original_screenshot_path: str | None = Field(
         default=None, description="Original screenshot path."
@@ -150,7 +151,7 @@ class UIVisualCompareInput(BaseModel):
     tolerance: float = Field(default=0.1, ge=0.0, le=1.0, description="Visual diff tolerance.")
 
 
-class UiAxTreePruneInput(BaseModel):
+class UiAxTreePruneInput(ToolInput):
     """Parameters to prune and compress Android Accessibility / layout tree."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -161,7 +162,7 @@ class UiAxTreePruneInput(BaseModel):
     min_text_len: int = Field(default=1, ge=0, description="Minimum text length for inclusion.")
 
 
-class UiIconGenerateInput(BaseModel):
+class UiIconGenerateInput(ToolInput):
     """Parameters to generate full Android 8+ Adaptive Icon suite and monochrome tint layers."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -177,7 +178,7 @@ class UiIconGenerateInput(BaseModel):
     )
 
 
-class UiBannerGenerateInput(BaseModel):
+class UiBannerGenerateInput(ToolInput):
     """Parameters to generate 1024x500 Play Store feature graphic banner."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -191,7 +192,7 @@ class UiBannerGenerateInput(BaseModel):
     )
 
 
-class UiNotificationIconGenerateInput(BaseModel):
+class UiNotificationIconGenerateInput(ToolInput):
     """Parameters to generate Android 13+ status bar monochrome notification silhouette."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -206,7 +207,7 @@ class UiNotificationIconGenerateInput(BaseModel):
     )
 
 
-class UiXmlSemanticModernizeInput(BaseModel):
+class UiXmlSemanticModernizeInput(ToolInput):
     """Parameters to modernize legacy Android XML layout into Material 3 Jetpack Compose."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -218,7 +219,7 @@ class UiXmlSemanticModernizeInput(BaseModel):
     )
 
 
-class UiParityDiffInput(BaseModel):
+class UiParityDiffInput(ToolInput):
     """Parameters to evaluate structural and semantic parity between XML and Compose."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -228,7 +229,7 @@ class UiParityDiffInput(BaseModel):
     has_click_parity: bool = Field(default=True, description="Whether interaction targets match.")
 
 
-class UiVisualGroundingNavigateInput(BaseModel):
+class UiVisualGroundingNavigateInput(ToolInput):
     """Parameters to resolve natural language query to bounding box and touch coordinates."""
 
     project_id: str | None = Field(default=None, description="Optional target project ID.")
@@ -244,7 +245,7 @@ class UiVisualGroundingNavigateInput(BaseModel):
     )
 
 
-class UiNotificationIconAuditInput(BaseModel):
+class UiNotificationIconAuditInput(ToolInput):
     """Parameters to audit notification bar icon compliance, contrast, and metadata."""
 
     apk_path: str | None = Field(default=None, description="Optional path to target APK file.")
@@ -665,7 +666,7 @@ def _ui_spec(
     )
 
 
-class UiTreeScreenshotFuseInput(BaseModel):
+class UiTreeScreenshotFuseInput(ToolInput):
     """Parameters to fuse UI accessibility tree bounds with screenshot coordinates."""
 
     hierarchy_xml: str | None = Field(default=None, description="UIAutomator XML hierarchy.")

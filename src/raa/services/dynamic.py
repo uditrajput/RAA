@@ -18,7 +18,7 @@ from raa.domain.dynamic import (
     InstrumentationSession,
 )
 from raa.domain.models import Authority, Confidence
-from raa.errors import NotFoundError
+from raa.errors import InvalidArgumentsError, NotFoundError
 from raa.services.android.device_manager import DeviceManager
 from raa.services.android.hook_registry import HookRegistry
 
@@ -71,7 +71,13 @@ class DynamicService:
         device_type: str | None = None,
         available_only: bool = False,
     ) -> list[DeviceProfile]:
-        dtype = DeviceType(device_type) if device_type else None
+        try:
+            dtype = DeviceType(device_type) if device_type else None
+        except ValueError as exc:
+            raise InvalidArgumentsError(
+                f"Unknown device_type: {device_type}",
+                hint="Valid device_type values: " + ", ".join(t.value for t in DeviceType),
+            ) from exc
         return self.device_manager.list_devices(device_type=dtype, available_only=available_only)
 
     def lease_device(

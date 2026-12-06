@@ -1393,15 +1393,35 @@ class McpMeshService:
     ) -> dict[str, Any]:
         """Execute an MCP JSON-RPC 2.0 request over stdio without anyio threadpool locks."""
         parts = self._parse_stdio_command(name, server.get("command"))
+        resolved_exe = shutil.which(parts[0])
+        if resolved_exe is None and not Path(parts[0]).is_file():  # noqa: ASYNC240
+            raise EngineUnavailableError(
+                f"Executable '{parts[0]}' for MCP server '{name}' was not found on PATH.",
+                hint="Install the MCP server command or verify PATH before retrying.",
+            )
+        if resolved_exe is not None:
+            parts[0] = resolved_exe
+
         raw_env = server.get("env") or {}
-        merged_env = {**os.environ, **{str(k): str(v) for k, v in raw_env.items()}}
-        proc = await asyncio.create_subprocess_exec(
-            *parts,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            env=merged_env,
-        )
+        safe_parent_env = {
+            k: v
+            for k, v in os.environ.items()
+            if not self._is_secret_env_key(k) and not k.upper().startswith("RAA_VAULT")
+        }
+        merged_env = {**safe_parent_env, **{str(k): str(v) for k, v in raw_env.items()}}
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                *parts,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                env=merged_env,
+            )
+        except OSError as exc:
+            raise EngineUnavailableError(
+                f"Failed to launch MCP server '{name}' ({parts[0]}): {exc}",
+                hint="Verify the executable path, permissions, and transport configuration.",
+            ) from exc
         assert proc.stdin is not None and proc.stdout is not None
 
         async def _send(msg: dict[str, Any]) -> None:

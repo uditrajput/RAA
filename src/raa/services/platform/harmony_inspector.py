@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from raa.errors import InvalidArtifactError, NotFoundError
+
 logger = logging.getLogger(__name__)
 
 # ArkTS Panda / ABC Bytecode Magic
@@ -24,13 +26,13 @@ def disassemble_harmony_abc(
     if isinstance(abc_path_or_bytes, (str, Path)):
         p = Path(abc_path_or_bytes)
         if not p.exists():
-            raise FileNotFoundError(f"ABC bytecode file not found: {p}")
+            raise NotFoundError(f"ABC bytecode file not found: {p}")
         raw_data = p.read_bytes()
     else:
         raw_data = abc_path_or_bytes
 
     if len(raw_data) < 16:
-        raise ValueError("File too small for ArkTS ABC bytecode")
+        raise InvalidArtifactError("File too small for ArkTS ABC bytecode")
 
     magic = raw_data[:4]
     is_panda = raw_data.startswith(b"PANDA")
@@ -109,7 +111,7 @@ def inspect_harmony_hap(hap_path: str | Path) -> dict[str, Any]:
     """Inspect Huawei HarmonyOS / OpenHarmony .hap application package."""
     p = Path(hap_path)
     if not p.exists():
-        raise FileNotFoundError(f"HAP package not found: {p}")
+        raise NotFoundError(f"HAP package not found: {p}")
 
     manifest_data: dict[str, Any] = {}
     is_stage_model = False
@@ -117,7 +119,12 @@ def inspect_harmony_hap(hap_path: str | Path) -> dict[str, Any]:
     all_files: list[str] = []
     abc_summary: dict[str, Any] | None = None
 
-    with zipfile.ZipFile(p, "r") as zf:
+    try:
+        zf_ctx = zipfile.ZipFile(p, "r")
+    except (zipfile.BadZipFile, OSError) as exc:
+        raise InvalidArtifactError(f"Invalid HAP archive: {p}") from exc
+
+    with zf_ctx as zf:
         all_files = zf.namelist()
 
         # Check for Stage Model: module.json

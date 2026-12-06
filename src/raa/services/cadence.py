@@ -10,6 +10,8 @@ import logging
 import time
 from typing import Any
 
+from raa.errors import InvalidArgumentsError
+
 logger = logging.getLogger(__name__)
 
 SUPPORTED_CADENCE_MODES = {"start_end", "interval", "milestone", "adaptive"}
@@ -41,14 +43,14 @@ class CadenceService:
         if mode:
             mode_clean = mode.lower()
             if mode_clean not in SUPPORTED_CADENCE_MODES:
-                raise ValueError(
+                raise InvalidArgumentsError(
                     f"Invalid mode '{mode}'. Choose from: {sorted(SUPPORTED_CADENCE_MODES)}"
                 )
             self.mode = mode_clean
 
         if interval_minutes is not None:
             if interval_minutes <= 0:
-                raise ValueError("Interval minutes must be greater than 0.")
+                raise InvalidArgumentsError("Interval minutes must be greater than 0.")
             self.interval_seconds = interval_minutes * 60
 
         if urgent_cve_breakin is not None:

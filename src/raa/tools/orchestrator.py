@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
@@ -17,7 +18,7 @@ from raa.registry.profiles import CORE
 from raa.services.orchestrator import SmartOrchestratorService
 
 
-class SmartOrchestrateInput(BaseModel):
+class SmartOrchestrateInput(ToolInput):
     """Parameters to plan or execute a smart single/combined RAA workflow."""
 
     goal: str = Field(

@@ -1256,14 +1256,20 @@ class ToolManagerService:
                 hasher.update(chunk)
         digest = hasher.hexdigest()
 
-        # In testing/local simulation environment, verified is True if file exists and has size
-        is_valid = exec_path.stat().st_size > 0
+        expected = str(meta.get("expected_sha256", "")).strip().lower()
+        is_stub = self._is_stub_binary(exec_path)
+        has_size = exec_path.stat().st_size > 0
+        checksum_match = bool(expected) and digest.lower() == expected
+        # Allow local simulation stubs to report verified=True while surfacing checksum_match
+        is_valid = has_size and (is_stub or not expected or checksum_match)
         return {
             "status": "success",
             "tool_id": name,
             "verified": is_valid,
+            "is_stub": is_stub,
+            "checksum_match": checksum_match,
             "digest": digest,
-            "expected_sha256": meta.get("expected_sha256", ""),
+            "expected_sha256": expected,
             "binary_path": str(exec_path),
             "version": meta.get("version", "custom"),
         }
@@ -1274,7 +1280,15 @@ class ToolManagerService:
         added = []
 
         registry = self._get_registry()
-        tools_to_add = [name] if name else list(registry.keys())
+        if name is not None:
+            normalized = name.lower()
+            if normalized not in registry:
+                raise ValueError(
+                    f"Unknown tool '{name}'. Supported tools: {list(registry.keys())}"
+                )
+            tools_to_add = [normalized]
+        else:
+            tools_to_add = list(registry.keys())
         for tool_id in tools_to_add:
             if tool_id not in registry:
                 continue

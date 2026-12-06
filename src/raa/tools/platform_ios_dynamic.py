@@ -4,20 +4,21 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
 from raa.policy.scopes import DYNAMIC_DEVICE
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
     ToolContext,
+    ToolInput,
     ToolOutcome,
     ToolSpec,
 )
 from raa.registry.profiles import DYNAMIC
 
 
-class IosDeviceInteractInput(BaseModel):
+class IosDeviceInteractInput(ToolInput):
     """Parameters to interact with a connected iOS device via MCP."""
 
     action: Literal["tap", "swipe", "type_text", "screenshot"] = Field(
@@ -38,7 +39,7 @@ class IosDeviceInteractInput(BaseModel):
     text: str | None = Field(default=None, description="Text to type for type_text action.")
 
 
-class IosDeviceTreeInput(BaseModel):
+class IosDeviceTreeInput(ToolInput):
     """Parameters to dump the live accessibility UI tree from a connected iOS device."""
 
     project_id: str | None = Field(
