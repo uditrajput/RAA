@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from raa.errors import InvalidArgumentsError
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
@@ -134,11 +135,14 @@ async def _channel_apk_deliver(ctx: ToolContext, args: ChannelApkDeliverInput) -
 async def _channel_intensity_configure(
     ctx: ToolContext, args: ChannelIntensityConfigureInput
 ) -> ToolOutcome:
-    res = ctx.runtime.cadence.configure(
-        mode=args.mode,
-        interval_minutes=args.interval_minutes,
-        urgent_cve_breakin=args.urgent_cve_breakin,
-    )
+    try:
+        res = ctx.runtime.cadence.configure(
+            mode=args.mode,
+            interval_minutes=args.interval_minutes,
+            urgent_cve_breakin=args.urgent_cve_breakin,
+        )
+    except ValueError as exc:
+        raise InvalidArgumentsError(str(exc)) from exc
     return ToolOutcome(data=res)
 
 

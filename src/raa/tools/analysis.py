@@ -1507,29 +1507,37 @@ async def _source_rename_symbol(ctx: ToolContext, args: SourceRenameSymbolInput)
     return ToolOutcome(data=data)
 
 
-def _read_file_bytes(path_str: str | None) -> bytes | None:
+def _ensure_allowed_path(ctx: ToolContext, path_str: str) -> Path:
+    p = Path(path_str)
+    allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+    if not any(ctx.runtime.workspace.is_within(p, r) for r in allowed_roots):
+        ctx.runtime.workspace.ensure_within(p, ctx.runtime.workspace.root)
+    return p
+
+
+def _read_file_bytes(ctx: ToolContext, path_str: str | None) -> bytes | None:
     if not path_str:
         return None
-    p = Path(path_str)
+    p = _ensure_allowed_path(ctx, path_str)
     if p.exists() and p.is_file():
         return p.read_bytes()
     return None
 
 
-def _read_file_text(path_str: str | None) -> str | None:
+def _read_file_text(ctx: ToolContext, path_str: str | None) -> str | None:
     if not path_str:
         return None
-    p = Path(path_str)
+    p = _ensure_allowed_path(ctx, path_str)
     if p.exists() and p.is_file():
         with contextlib.suppress(Exception):
             return p.read_text(encoding="utf-8", errors="ignore")
     return None
 
 
-def _find_appfunction_xmls(dir_str: str | None) -> list[str]:
+def _find_appfunction_xmls(ctx: ToolContext, dir_str: str | None) -> list[str]:
     if not dir_str:
         return []
-    p = Path(dir_str)
+    p = _ensure_allowed_path(ctx, dir_str)
     if not p.exists() or not p.is_dir():
         return []
     xmls: list[str] = []
@@ -1548,7 +1556,7 @@ async def _ai_model_inspect(ctx: ToolContext, args: AiModelInspectInput) -> Tool
         b"\x00\x00\x00\x00TFL3\x00\x00\x00\x00CONV_2D\x00SOFTMAX\x00"
         b"input_tensor\x00output_logits\x00"
     )
-    loaded = _read_file_bytes(args.model_path)
+    loaded = _read_file_bytes(ctx, args.model_path)
     if loaded is not None:
         raw_bytes = loaded
     elif args.raw_content_b64:
@@ -1565,7 +1573,7 @@ async def _ai_prompt_extract(ctx: ToolContext, args: AiPromptExtractInput) -> To
     corpus: list[str] = []
     if args.corpus_text:
         corpus.append(args.corpus_text)
-    loaded = _read_file_text(args.artifact_path)
+    loaded = _read_file_text(ctx, args.artifact_path)
     if loaded:
         corpus.append(loaded)
     res = extract_ai_prompts(corpus)
@@ -1576,7 +1584,7 @@ async def _ai_appfunction_discover(
     ctx: ToolContext, args: AiAppFunctionDiscoverInput
 ) -> ToolOutcome:
     metadata_xmls = [args.metadata_xml] if args.metadata_xml else []
-    metadata_xmls.extend(_find_appfunction_xmls(args.decompiled_dir))
+    metadata_xmls.extend(_find_appfunction_xmls(ctx, args.decompiled_dir))
     res = discover_app_functions(metadata_xmls=metadata_xmls)
     return ToolOutcome(data=res)
 
