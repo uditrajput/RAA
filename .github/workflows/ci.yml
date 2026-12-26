@@ -326,10 +326,16 @@ jobs:
                            tests/test_resources.py \
                            tests/test_runtime.py \
                            tests/test_workspace.py \
+                           tests/test_ci_cd_security_gates.py \
+                           tests/test_core_intel_and_security.py \
+                           tests/test_mesh_native_replacements.py \
+                           tests/test_simbox_native_features.py \
+                           tests/test_dedex_integration.py \
                            --junitxml=reports/unit-test-results-${{ matrix.python-version }}.xml
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-test-results-${{ matrix.python-version }}
@@ -370,10 +376,15 @@ jobs:
                            tests/test_phase13*.py \
                            tests/test_phase14.py \
                            tests/test_pre_phase11.py \
+                           tests/test_phase1_integrations.py \
+                           tests/test_phase21.py \
+                           tests/test_setup_ui_profile_filter.py \
+                           tests/test_e2e_all_tools_mcp.py \
                            --junitxml=reports/integration-test-results.xml
 
       - name: Upload test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: integration-test-results
@@ -408,6 +419,7 @@ jobs:
 
       - name: Upload macOS test results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-test-results
@@ -441,6 +453,7 @@ jobs:
 
       - name: Upload loader fixture results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: loader-fixtures-results
@@ -474,6 +487,7 @@ jobs:
 
       - name: Upload decomp corpus results
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: decomp-corpus-results

@@ -17,7 +17,7 @@ def test_registry_caching_is_fast() -> None:
     t0 = time.perf_counter()
     reg = build_registry()
     elapsed = time.perf_counter() - t0
-    assert reg.count() == 379
+    assert reg.count() == 410
     assert elapsed < 0.05
 
 

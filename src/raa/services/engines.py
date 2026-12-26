@@ -37,6 +37,29 @@ class EngineSpec:
 
 ENGINE_CATALOGUE: tuple[EngineSpec, ...] = (
     EngineSpec(
+        "dedex",
+        "DeDex",
+        1,
+        "Apache-2.0 OR MIT",
+        "library",
+        (
+            "dex.decompile",
+            "java.source",
+            "smali",
+            "cfg",
+            "search",
+            "native.decompile",
+            "jni.xrefs",
+            "resource.decode",
+            "verify.equivalence",
+            "billing.audit",
+        ),
+        commands=("dedex",),
+        python_modules=("dedex",),
+        distribution="bundle",
+        install_hint="Build dedex-plugin (--features python) or dedex-cli from E:\\MCP_Workspace\\DeDex",
+    ),
+    EngineSpec(
         "jadx",
         "JADX",
         1,

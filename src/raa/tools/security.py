@@ -733,18 +733,16 @@ async def _sec_leaked_email_intel(ctx: ToolContext, args: SecLeakedEmailIntelInp
         )
 
     if args.mode == "openosint":
-        remote = await ctx.runtime.mcp_mesh.call_remote_tool(
-            "openosint",
-            "email_lookup",
-            {"emails": args.emails},
-            timeout_seconds=30.0,
-        )
+        from raa.services.security.network_audit import osint_domain_recon
+
+        domains = sorted({e.split("@", 1)[1] for e in args.emails if "@" in e})
+        domain_reports = [await osint_domain_recon(domain=d) for d in domains[:5]]
         return ToolOutcome(
             data={
                 "status": "EMAIL_INTEL_COMPLETE",
-                "mode": "openosint",
+                "mode": "native_osint",
                 "total_emails": len(args.emails),
-                "remote_result": remote,
+                "domain_reports": domain_reports,
             }
         )
 

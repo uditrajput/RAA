@@ -946,6 +946,95 @@ def _resolve_class(index: DexIndex, value: str) -> tuple[ParsedClass, list[Parse
     return group[0], group[1:]
 
 
+def _dedex_format_class_source(
+    dedex_data: dict[str, Any],
+    class_name: str,
+    *,
+    offset: int,
+    limit: int,
+) -> dict[str, object] | None:
+    classes = dedex_data.get("classes") or []
+    if not classes:
+        return None
+    cls = classes[0]
+    methods = cls.get("methods") or []
+    blocks: list[str] = [
+        f"// Decompiled by DeDex (pure-Rust 5-Tier Cascade): {cls.get('java_name', class_name)}"
+    ]
+    tiers: dict[str, str] = {}
+    for m in methods:
+        mdata = m.get("data") or {}
+        mname = str(mdata.get("name") or "method")
+        tiers[mname] = str(m.get("tier_used") or "")
+        code = str(mdata.get("code") or "").strip()
+        if code:
+            blocks.append(f"// Tier: {tiers[mname]}\n{code}")
+    full_text = "\n\n".join(blocks)
+    sliced = full_text[offset : offset + limit]
+    return {
+        "engine": "dedex",
+        "engine_id": "dedex",
+        "available": True,
+        "class_name": cls.get("java_name", class_name),
+        "descriptor": cls.get("descriptor"),
+        "text": sliced,
+        "total_chars": len(full_text),
+        "offset": offset,
+        "limit": limit,
+        "truncated": (offset + limit) < len(full_text),
+        "method_tiers": tiers,
+    }
+
+
+def _dedex_format_method_source(
+    dedex_data: dict[str, Any],
+    class_name: str,
+    method_name: str,
+    *,
+    offset: int,
+    limit: int,
+) -> dict[str, object] | None:
+    classes = dedex_data.get("classes") or []
+    if not classes:
+        return None
+    cls = classes[0]
+    methods = cls.get("methods") or []
+    if not methods:
+        return None
+    blocks: list[str] = []
+    smalis: list[str] = []
+    cfgs: list[str] = []
+    tiers: list[str] = []
+    for m in methods:
+        mdata = m.get("data") or {}
+        tier = str(m.get("tier_used") or "")
+        tiers.append(tier)
+        code = str(mdata.get("code") or "").strip()
+        if code:
+            blocks.append(f"// Tier: {tier}\n{code}")
+        if mdata.get("smali"):
+            smalis.append(str(mdata["smali"]))
+        if mdata.get("dot_cfg"):
+            cfgs.append(str(mdata["dot_cfg"]))
+    full_text = "\n\n".join(blocks)
+    sliced = full_text[offset : offset + limit]
+    return {
+        "engine": "dedex",
+        "engine_id": "dedex",
+        "available": True,
+        "class_name": cls.get("java_name", class_name),
+        "method_name": method_name,
+        "text": sliced,
+        "smali": "\n\n".join(smalis),
+        "dot_cfg": "\n\n".join(cfgs),
+        "tiers": tiers,
+        "total_chars": len(full_text),
+        "offset": offset,
+        "limit": limit,
+        "truncated": (offset + limit) < len(full_text),
+    }
+
+
 async def _source_get_class(ctx: ToolContext, args: SourceClassInput) -> ToolOutcome:
     report, index = _dex_index_of(ctx, args)
     parsed, duplicates = _resolve_class(index, args.class_name)
@@ -959,17 +1048,31 @@ async def _source_get_class(ctx: ToolContext, args: SourceClassInput) -> ToolOut
 
     source: dict[str, object] | None = None
     if args.include_source:
+        import shutil
+
         artifact = ctx.runtime.artifacts.get_or_raise(report.project_id, report.artifact_id)
         path = ctx.runtime.artifacts.path_for(artifact)
         max_bytes = ctx.runtime.settings.engine_max_file_bytes
-        adapter = JadxAdapter(ctx.runtime.engine_runner, ctx.runtime.workspace)
-        source = adapter.decompile_class(
-            path,
-            args.class_name,
-            offset=args.source_offset,
-            limit=min(args.source_limit, max_bytes),
-            max_bytes=max_bytes,
-        )
+        eff_limit = min(args.source_limit, max_bytes)
+        prefer_jadx = bool(ctx.runtime.settings.engine_execution_enabled and shutil.which("jadx"))
+        if not prefer_jadx:
+            with contextlib.suppress(Exception):
+                dedex_res, _ = ctx.runtime.dedex.decompile_class(path, parsed.descriptor)
+                source = _dedex_format_class_source(
+                    dedex_res,
+                    args.class_name,
+                    offset=args.source_offset,
+                    limit=eff_limit,
+                )
+        if source is None:
+            adapter = JadxAdapter(ctx.runtime.engine_runner, ctx.runtime.workspace)
+            source = adapter.decompile_class(
+                path,
+                args.class_name,
+                offset=args.source_offset,
+                limit=eff_limit,
+                max_bytes=max_bytes,
+            )
 
     return ToolOutcome(
         data={
@@ -1048,35 +1151,49 @@ async def _source_get_method(ctx: ToolContext, args: SourceMethodInput) -> ToolO
 
     source: dict[str, object] | None = None
     if args.include_source:
+        import shutil
+
         artifact = ctx.runtime.artifacts.get_or_raise(report.project_id, report.artifact_id)
         path = ctx.runtime.artifacts.path_for(artifact)
         max_bytes = ctx.runtime.settings.engine_max_file_bytes
-        try:
-            adapter = JadxAdapter(ctx.runtime.engine_runner, ctx.runtime.workspace)
-            source = adapter.decompile_method(
-                path,
-                args.class_name,
-                args.method_name,
-                offset=args.source_offset,
-                limit=min(args.source_limit, max_bytes),
-                max_bytes=max_bytes,
-            )
-        except Exception as exc:
-            # Fallback when external decompiler engine is not installed or unavailable
-            source = {
-                "engine": "dalvik_disassembler_fallback",
-                "class_name": args.class_name,
-                "method_name": args.method_name,
-                "text": (
-                    f"// External decompiler unavailable ({exc}).\n"
-                    f"// Method bytecode registered with {len(methods)} overload(s).\n"
-                ),
-                "available": False,
-                "hint": (
-                    "Install JADX or enable engine_execution_enabled in settings for "
-                    "full decompiled Java bodies."
-                ),
-            }
+        eff_limit = min(args.source_limit, max_bytes)
+        prefer_jadx = bool(ctx.runtime.settings.engine_execution_enabled and shutil.which("jadx"))
+        if not prefer_jadx:
+            with contextlib.suppress(Exception):
+                dedex_res, _ = ctx.runtime.dedex.decompile_method(
+                    path, parsed.descriptor, args.method_name
+                )
+                source = _dedex_format_method_source(
+                    dedex_res,
+                    args.class_name,
+                    args.method_name,
+                    offset=args.source_offset,
+                    limit=eff_limit,
+                )
+        if source is None:
+            try:
+                adapter = JadxAdapter(ctx.runtime.engine_runner, ctx.runtime.workspace)
+                source = adapter.decompile_method(
+                    path,
+                    args.class_name,
+                    args.method_name,
+                    offset=args.source_offset,
+                    limit=eff_limit,
+                    max_bytes=max_bytes,
+                )
+            except Exception as exc:
+                # Fallback when external decompiler engine is not installed or unavailable
+                source = {
+                    "engine": "dalvik_disassembler_fallback",
+                    "class_name": args.class_name,
+                    "method_name": args.method_name,
+                    "text": (
+                        f"// External decompiler unavailable ({exc}).\n"
+                        f"// Method bytecode registered with {len(methods)} overload(s).\n"
+                    ),
+                    "available": False,
+                    "hint": ("Install DeDex or JADX for full decompiled Java bodies."),
+                }
 
     summary = index.summary()
     warnings = _dex_warnings(index)

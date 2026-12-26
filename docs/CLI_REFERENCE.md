@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Complete CLI Reference Guide
 
 > **Platform:** Reverse Android Anything (RAA) v4.0.0 Production  
-> **Total Available CLI Commands:** 345 commands  
-> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 379 Tools
+> **Total Available CLI Commands:** 359 commands  
+> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 410 Tools
 
-This document provides an exhaustive, production-grade reference for all 345 command-line commands across all 38 sub-apps in RAA.
+This document provides an exhaustive, production-grade reference for all 359 command-line commands across all sub-apps in RAA.
 
 Every CLI command is backed by the exact same capability registry and runtime models that power RAA's MCP, REST, and Python SDK surfaces.
 
@@ -663,4 +663,25 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | `raa unpack verify` | Verify structural integrity, checksums, and completeness of dumped DEX. |
 | `raa unpack deobfuscate` | Apply Dalvik deobfuscation transformations with strict provenance tracking. |
 | `raa unpack retrace` | Parse ProGuard/R8 mapping files and translate symbols or stack traces. |
+
+## Native Core Intelligence & Mesh Replacement Commands
+
+**Total Commands:** 10
+
+| Command | Description |
+|---|---|
+| `raa sec-dalvik-taint` | Run native inter-procedural Dalvik/Smali taint analysis (`sec_dalvik_taint_analyze`). |
+| `raa sec-verified-secrets` | Scan APK/files for structurally verified and high-entropy secrets with redaction (`sec_verified_secrets_scan`). |
+| `raa sec-osv-audit` | Audit APK Maven/SDK coordinates against Play SDK & OSV advisories (`sec_osv_sdk_audit`). |
+| `raa sec-store-compliance` | Audit APK/IPA for Google Play & Apple App Store compliance (`sec_store_compliance_audit`). |
+| `raa sec-http-scan` | Run native pure-Python HTTP template & header security checks (`sec_http_template_scan`). |
+| `raa api-replay-fuzz` | Replay an HTTPS request and run baseline-diffed fuzz mutations (`api_http_replay_fuzz`). |
+| `raa net-port-audit` | Probe public TCP ports, TLS certs, and map service banners to CVEs (`net_port_service_audit`). |
+| `raa net-osint-recon` | Run native DoH, RDAP, and CT-log domain reconnaissance (`net_osint_recon`). |
+| `raa net-web-search` | Perform native HTTPS web search without external MCP connectors (`net_web_search`). |
+| `raa net-threat-intel` | Query Abuse.ch MalwareBazaar and URLhaus natively for IOC reputation (`net_threat_intel_lookup`). |
+| `raa ui-compact-snapshot` | Build a compact `@e1..@eN` UI element snapshot from an XML hierarchy (`ui_compact_snapshot`). |
+| `raa trace-export` | Export a tamper-evident `.raatrace.json` bundle and offline HTML report (`evidence_trace_bundle_export`). |
+| `raa trace-verify` | Verify the SHA-256 integrity seal of an exported `.raatrace.json` bundle (`evidence_trace_bundle_verify`). |
+| `raa host-doctor` | Inspect host OS, Python, disk, KVM/WSL, Docker, and ADB prerequisites (`platform_host_doctor`). |
 

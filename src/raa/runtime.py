@@ -44,6 +44,7 @@ from raa.services.cadence import CadenceService
 from raa.services.channels.gateway import ChannelGatewayService
 from raa.services.cognitive import CognitiveAuditService
 from raa.services.debloat import AndroidDebloatService
+from raa.services.dedex_service import DeDexService
 from raa.services.diff_service import DiffService
 from raa.services.dynamic import DynamicService
 from raa.services.engine_runner import EngineRunner
@@ -125,6 +126,12 @@ class Runtime:
         )
         self.engines = EngineService(settings)
         self.engine_runner = EngineRunner(settings, self.workspace)
+        self.dedex = DeDexService(
+            workspace=self.workspace,
+            artifacts=self.artifacts,
+            evidence=self.evidence,
+            engine_runner=self.engine_runner,
+        )
         self.recipes = RecipeService()
         self.skills = SkillService()
         self.ui = UIService(self.workspace)

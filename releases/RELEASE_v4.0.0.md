@@ -1,5 +1,9 @@
 # Release v4.0.0 — RAA: Autonomous Self-Evolving Mobile Intelligence, Interactive Setup UI, Dynamic Toolchain & Two-Way Mobile Agent
 
+<p align="center">
+  <img src="../images/RAA_v4.0.0_release.png" alt="RAA v4.0.0 Release Banner" width="100%">
+</p>
+
 **Release Date:** November 27, 2026  
 **Tag:** `v4.0.0`  
 **Milestone:** Phase 21 (Self-Evolving Ecosystem & Mobile Operations)  

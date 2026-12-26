@@ -113,6 +113,10 @@ tv_app = typer.Typer(help="Android TV and 10-foot Living Canvas UI studio.", no_
 debloat_app = typer.Typer(
     help="Rootless UAD-backed Android device debloating and restore.", no_args_is_help=True
 )
+dedex_app = typer.Typer(
+    help="Native DeDex pure-Rust decompiler, micro-emulator, and verification commands.",
+    no_args_is_help=True,
+)
 
 app.add_typer(project_app, name="project")
 app.add_typer(artifact_app, name="artifact")
@@ -151,6 +155,7 @@ app.add_typer(channel_app, name="channel")
 app.add_typer(mcp_mesh_app, name="mcp-mesh")
 app.add_typer(tv_app, name="tv")
 app.add_typer(debloat_app, name="debloat")
+app.add_typer(dedex_app, name="dedex")
 
 console = Console()
 
@@ -7891,6 +7896,445 @@ def debloat_restore_cli(
         dry_run=dry_run,
     )
     _emit(state, res)
+
+
+@dedex_app.command("status")
+def dedex_status_cmd(ctx: typer.Context) -> None:
+    """Report DeDex pure-Rust PyO3 extension and CLI availability."""
+    state = _state(ctx)
+    payload = asyncio.run(_invoke(_runtime(state), "dedex_status", {}))
+    _emit(state, payload, title="DeDex Status")
+
+
+@dedex_app.command("inspect")
+def dedex_inspect_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Inspect APK/AAB/XAPK/APKS package using DeDex."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_inspect_package",
+            {"project_id": project_id, "artifact_id": artifact_id},
+        )
+    )
+    _emit(state, payload, title="DeDex Package Inspection")
+
+
+@dedex_app.command("search")
+def dedex_search_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    query: str = typer.Option("", "--query", "-q", help="Class descriptor substring."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Search classes across all DEX/CDEX/VDEX slices using DeDex."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_search_classes",
+            {"project_id": project_id, "artifact_id": artifact_id, "query": query},
+        )
+    )
+    _emit(state, payload, title="DeDex Class Search")
+
+
+@dedex_app.command("decompile")
+def dedex_decompile_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    class_name: str = typer.Argument(..., help="Class name or descriptor."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Decompile a class with DeDex's 5-Tier Never-Fail Cascade."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_decompile_class",
+            {"project_id": project_id, "artifact_id": artifact_id, "class_name": class_name},
+        )
+    )
+    _emit(state, payload, title="DeDex Decompiled Class")
+
+
+@dedex_app.command("verify")
+def dedex_verify_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    class_name: str = typer.Argument(..., help="Class name or descriptor."),
+    method_name: str | None = typer.Option(None, "--method", "-m", help="Optional method filter."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Run DeDex Before/After behavioral equivalence verification."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_verify_method",
+            {
+                "project_id": project_id,
+                "artifact_id": artifact_id,
+                "class_name": class_name,
+                "method_name": method_name,
+            },
+        )
+    )
+    _emit(state, payload, title="DeDex Verification")
+
+
+@dedex_app.command("jni-xrefs")
+def dedex_jni_xrefs_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Map Java native methods to .so exports & RegisterNatives using DeDex."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_jni_xrefs",
+            {"project_id": project_id, "artifact_id": artifact_id},
+        )
+    )
+    _emit(state, payload, title="DeDex JNI Xrefs")
+
+
+@dedex_app.command("billing")
+def dedex_billing_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Audit subscription, billing, and entitlement logic using DeDex."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_analyze_billing",
+            {"project_id": project_id, "artifact_id": artifact_id},
+        )
+    )
+    _emit(state, payload, title="DeDex Billing Audit")
+
+
+@dedex_app.command("agent-scan")
+def dedex_agent_scan_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Run DeDex autonomous OWASP MASVS / MITRE Mobile / CVE triage scan."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_agent_scan",
+            {"project_id": project_id, "artifact_id": artifact_id},
+        )
+    )
+    _emit(state, payload, title="DeDex Agent Scan")
+
+
+@dedex_app.command("xrefs")
+def dedex_xrefs_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    query: str = typer.Argument(..., help="Method, field, class, or string substring."),
+    limit: int = typer.Option(100, "--limit", "-l", help="Maximum xrefs to return."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Find cross-references (callers, fields, strings, types) using DeDex."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "dedex_find_xrefs",
+            {"project_id": project_id, "artifact_id": artifact_id, "query": query, "limit": limit},
+        )
+    )
+    _emit(state, payload, title="DeDex Cross-References")
+
+
+@app.command("sec-dalvik-taint")
+def sec_dalvik_taint_cmd(
+    ctx: typer.Context,
+    apk_path: str | None = typer.Option(None, "--apk", help="Path to APK file."),
+    smali_dir: str | None = typer.Option(None, "--smali-dir", help="Path to Smali directory."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Optional artifact ID."),
+) -> None:
+    """Run native inter-procedural Dalvik/Smali taint analysis."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "sec_dalvik_taint_analyze",
+            {
+                "apk_path": apk_path,
+                "smali_dir": smali_dir,
+                "project_id": project_id,
+                "artifact_id": artifact_id,
+            },
+        )
+    )
+    _emit(state, payload, title="Native Dalvik Taint Analysis")
+
+
+@app.command("sec-verified-secrets")
+def sec_verified_secrets_cmd(
+    ctx: typer.Context,
+    target_path: str = typer.Argument(..., help="APK or file path to scan."),
+    min_entropy: float = typer.Option(3.6, "--min-entropy", help="Minimum Shannon entropy."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Scan APK/files for structurally verified and high-entropy secrets (redacted)."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "sec_verified_secrets_scan",
+            {"target_path": target_path, "min_entropy": min_entropy, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Verified Secrets Scan")
+
+
+@app.command("sec-osv-audit")
+def sec_osv_audit_cmd(
+    ctx: typer.Context,
+    apk_path: str = typer.Argument(..., help="APK path to extract Maven/SDK coordinates."),
+    online: bool = typer.Option(False, "--online", help="Also query api.osv.dev."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Audit APK dependencies against Play SDK & OSV vulnerability advisories."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "sec_osv_sdk_audit",
+            {"apk_path": apk_path, "online": online, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="OSV & Play SDK Audit")
+
+
+@app.command("sec-store-compliance")
+def sec_store_compliance_cmd(
+    ctx: typer.Context,
+    artifact_path: str = typer.Argument(..., help="APK or IPA path to audit."),
+    min_target_sdk: int = typer.Option(
+        34, "--min-sdk", help="Minimum Google Play targetSdkVersion."
+    ),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Audit APK/IPA for Google Play & Apple App Store compliance."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "sec_store_compliance_audit",
+            {
+                "artifact_path": artifact_path,
+                "min_target_sdk": min_target_sdk,
+                "project_id": project_id,
+            },
+        )
+    )
+    _emit(state, payload, title="App Store Compliance Audit")
+
+
+@app.command("sec-http-scan")
+def sec_http_scan_cmd(
+    ctx: typer.Context,
+    base_url: str = typer.Argument(..., help="Target HTTPS base URL."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Run native Nuclei-style HTTP template & header security checks."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "sec_http_template_scan",
+            {"base_url": base_url, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="HTTP Template Vulnerability Scan")
+
+
+@app.command("api-replay-fuzz")
+def api_replay_fuzz_cmd(
+    ctx: typer.Context,
+    url: str = typer.Argument(..., help="Target HTTPS URL."),
+    method: str = typer.Option("GET", "--method", "-X", help="HTTP method."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Replay an HTTPS request and run baseline-diffed fuzz mutations."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "api_http_replay_fuzz",
+            {"url": url, "method": method, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="HTTP Replay & Fuzz")
+
+
+@app.command("net-port-audit")
+def net_port_audit_cmd(
+    ctx: typer.Context,
+    host: str = typer.Argument(..., help="Public target hostname or IP."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Probe public TCP ports, TLS certs, and map banners to CVEs."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "net_port_service_audit",
+            {"host": host, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Port & Service CVE Audit")
+
+
+@app.command("net-osint-recon")
+def net_osint_recon_cmd(
+    ctx: typer.Context,
+    domain: str = typer.Argument(..., help="Public domain name."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Run native DoH, RDAP, and CT-log domain reconnaissance."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "net_osint_recon",
+            {"domain": domain, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="OSINT Domain Recon")
+
+
+@app.command("net-web-search")
+def net_web_search_cmd(
+    ctx: typer.Context,
+    query: str = typer.Argument(..., help="Search query."),
+    max_results: int = typer.Option(5, "--max-results", "-n", help="Maximum results."),
+) -> None:
+    """Perform native HTTPS web search (no external MCP connector required)."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "net_web_search",
+            {"query": query, "max_results": max_results},
+        )
+    )
+    _emit(state, payload, title="Native Web Search")
+
+
+@app.command("net-threat-intel")
+def net_threat_intel_cmd(
+    ctx: typer.Context,
+    indicator: str = typer.Argument(..., help="SHA256/MD5 hash, HTTPS URL, or domain."),
+) -> None:
+    """Query Abuse.ch MalwareBazaar and URLhaus natively for IOC reputation."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "net_threat_intel_lookup",
+            {"indicator": indicator},
+        )
+    )
+    _emit(state, payload, title="Threat Intelligence Lookup")
+
+
+@app.command("ui-compact-snapshot")
+def ui_compact_snapshot_cmd(
+    ctx: typer.Context,
+    xml_file: str = typer.Argument(..., help="Path to Android UIAutomator XML file."),
+    max_elements: int = typer.Option(100, "--max", help="Maximum elements to emit."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Build a compact @e1..@eN UI element snapshot from an XML hierarchy."""
+    state = _state(ctx)
+    xml_text = Path(xml_file).read_text(encoding="utf-8", errors="ignore")
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="ui"),
+            "ui_compact_snapshot",
+            {"hierarchy_xml": xml_text, "max_elements": max_elements, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Compact UI Snapshot")
+
+
+@app.command("trace-export")
+def trace_export_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    output_dir: str | None = typer.Option(None, "--out", "-o", help="Output directory."),
+    bundle_name: str = typer.Option("verification.raatrace", "--name", help="Bundle base name."),
+    no_html: bool = typer.Option(False, "--no-html", help="Skip offline HTML report."),
+) -> None:
+    """Export a tamper-evident .raatrace.json bundle and offline HTML report."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "evidence_trace_bundle_export",
+            {
+                "project_id": project_id,
+                "output_dir": output_dir,
+                "bundle_name": bundle_name,
+                "include_html": not no_html,
+            },
+        )
+    )
+    _emit(state, payload, title="Trace Bundle Export")
+
+
+@app.command("trace-verify")
+def trace_verify_cmd(
+    ctx: typer.Context,
+    bundle_path: str = typer.Argument(..., help="Path to .raatrace.json bundle."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Verify the SHA-256 integrity seal of an exported .raatrace.json bundle."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "evidence_trace_bundle_verify",
+            {"bundle_path": bundle_path, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Trace Bundle Verification")
+
+
+@app.command("host-doctor")
+def host_doctor_cmd(
+    ctx: typer.Context,
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Inspect host OS, Python, disk, KVM/WSL, Docker, and ADB prerequisites."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "platform_host_doctor",
+            {"project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Host Prerequisite Doctor")
 
 
 if __name__ == "__main__":  # pragma: no cover

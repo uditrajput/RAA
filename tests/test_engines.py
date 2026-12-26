@@ -8,7 +8,7 @@ from raa.services.engines import ENGINE_CATALOGUE, EngineService
 def test_catalogue_is_unique_and_classified() -> None:
     ids = [spec.id for spec in ENGINE_CATALOGUE]
     assert len(ids) == len(set(ids))
-    assert len(ids) == 24
+    assert len(ids) == 25
     assert {spec.tier for spec in ENGINE_CATALOGUE} <= {1, 2, 3}
     for spec in ENGINE_CATALOGUE:
         assert spec.license

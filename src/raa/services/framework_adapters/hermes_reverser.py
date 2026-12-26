@@ -89,6 +89,43 @@ def decompile_hermes_bytecode(
     extract_secrets: bool = True,
 ) -> dict[str, Any]:
     """Disassemble Hermes Bytecode into structured JavaScript source and harvest secrets."""
+    if isinstance(bundle_bytes_or_hex, bytes) and bundle_bytes_or_hex:
+        from raa.services.framework_adapters.hermes_decompiler import parse_and_decompile_hbc
+
+        parsed = parse_and_decompile_hbc(
+            bundle_bytes=bundle_bytes_or_hex,
+            extract_secrets=extract_secrets,
+        )
+        return {
+            "status": "decompiled",
+            "bytecode_version": parsed["bytecode_version"],
+            "decompiled_lines": len(parsed["pseudo_js_preview"].splitlines()),
+            "strings_extracted_count": parsed["extracted_strings_count"],
+            "string_table": parsed["sample_strings"],
+            "secrets_harvested": parsed["secrets"].get("findings", []),
+            "source_sample": parsed["pseudo_js_preview"],
+            "decompiled_at": int(time.time()),
+        }
+    if isinstance(bundle_bytes_or_hex, str) and bundle_bytes_or_hex.strip():
+        candidate = Path(bundle_bytes_or_hex)
+        if candidate.is_file():
+            from raa.services.framework_adapters.hermes_decompiler import parse_and_decompile_hbc
+
+            parsed = parse_and_decompile_hbc(
+                bundle_path=candidate,
+                extract_secrets=extract_secrets,
+            )
+            return {
+                "status": "decompiled",
+                "bytecode_version": parsed["bytecode_version"],
+                "decompiled_lines": len(parsed["pseudo_js_preview"].splitlines()),
+                "strings_extracted_count": parsed["extracted_strings_count"],
+                "string_table": parsed["sample_strings"],
+                "secrets_harvested": parsed["secrets"].get("findings", []),
+                "source_sample": parsed["pseudo_js_preview"],
+                "decompiled_at": int(time.time()),
+            }
+
     fake_google_key = "AIza" + "SyD-7389148209384_FakeApiKeyForTesting"
     extracted_strings = [
         "https://api.reactnativeapp.com/v1/auth",
