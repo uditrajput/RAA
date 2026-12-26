@@ -20,7 +20,6 @@ _INVOKE_RE = re.compile(
     r"invoke-(?:virtual|direct|static|interface|super)(?:/range)?\s+\{[^}]*\},\s*"
     r"(L[^;]+;->[^\s(]+\([^)]*\)[^\s]*)"
 )
-_JAVA_CALL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_$.]*\s*\()")
 
 DEFAULT_SOURCES: dict[str, tuple[str, str]] = {
     "getIntent(": ("IPC_INTENT", "Untrusted Intent received by component"),

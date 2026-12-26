@@ -92,7 +92,7 @@ async def test_network_audit_ssrf_and_osint_recon() -> None:
             await audit_port_services(host=blocked, ports=[80], resolve_dns=False)
 
     def _osint_handler(request: httpx.Request) -> httpx.Response:
-        if "cloudflare-dns.com" in str(request.url):
+        if request.url.host == "cloudflare-dns.com":
             return httpx.Response(
                 200,
                 json={
@@ -101,11 +101,11 @@ async def test_network_audit_ssrf_and_osint_recon() -> None:
                     ]
                 },
             )
-        if "rdap.org" in str(request.url):
+        if request.url.host == "rdap.org":
             return httpx.Response(
                 200, json={"handle": "DOM-1", "ldhName": "EXAMPLE.ORG", "status": ["active"]}
             )
-        if "crt.sh" in str(request.url):
+        if request.url.host == "crt.sh":
             return httpx.Response(200, json=[{"name_value": "api.example.org\n*.cdn.example.org"}])
         return httpx.Response(404)
 
@@ -115,8 +115,7 @@ async def test_network_audit_ssrf_and_osint_recon() -> None:
     )
     assert len(recon["dns_a_records"]) == 1
     assert recon["rdap"]["ldhName"] == "EXAMPLE.ORG"
-    assert "api.example.org" in recon["subdomains"]
-    assert "cdn.example.org" in recon["subdomains"]
+    assert set(recon["subdomains"]) == {"api.example.org", "cdn.example.org"}
 
     with pytest.raises(EngineUnavailableError):
         await osint_domain_recon(

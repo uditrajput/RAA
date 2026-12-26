@@ -144,7 +144,8 @@ async def audit_port_services(
             raw = await asyncio.wait_for(reader.read(512), timeout=1.0)
             banner = raw.decode("utf-8", errors="ignore").strip()[:240]
         except (TimeoutError, OSError):
-            pass
+            # Banner read is optional; proceed with open-port result.
+            banner = ""
         finally:
             writer.close()
             with contextlib.suppress(OSError):
