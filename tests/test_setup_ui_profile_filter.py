@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from raa.api.setup_ui import (
     SETUP_HTML,
@@ -136,6 +139,7 @@ def test_wifi_qr_pair_start_generates_adb_payload() -> None:
     assert res["session_id"] in setup_ui_mod._WIFI_QR_SESSIONS
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Requires Windows _send_arp_windows ARP path")
 def test_wifi_qr_pair_poll_captures_metadata_and_updates_card(tmp_path: Path, monkeypatch) -> None:
     import subprocess
 
@@ -305,6 +309,7 @@ def test_list_wifi_devices_marks_mdns_tls_adb_device_connected(tmp_path: Path, m
     assert devs[0]["vendor"] == "OPPO"
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Requires Windows _send_arp_windows ARP path")
 def test_connect_wifi_device_auto_switches_to_live_mdns_port(tmp_path: Path, monkeypatch) -> None:
     import subprocess
 
@@ -386,6 +391,7 @@ def test_disconnect_wifi_device_resolves_mdns_tls_serial(monkeypatch) -> None:
     assert "disconnected adb-vivo-123._adb-tls-connect._tcp" in res["message"]
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Requires Windows _send_arp_windows ARP path")
 def test_wifi_qr_pair_poll_does_not_hijack_other_device_mdns_serial(
     tmp_path: Path, monkeypatch
 ) -> None:

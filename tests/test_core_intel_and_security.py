@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import struct
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -237,7 +238,9 @@ async def test_osv_audit_and_osint_mocked_transports(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_core_intel_mcp_runtime_integration(tmp_path: Path) -> None:
-    settings = Settings(workspace_root=tmp_path, db_path=tmp_path / "raa.db")
+    ws_dir = tmp_path / "ws"
+    ws_dir.mkdir(parents=True, exist_ok=True)
+    settings = Settings(workspace_root=ws_dir, db_path=ws_dir / "raa.db")
     runtime = Runtime(settings=settings)
     try:
         proj = runtime.projects.create(
@@ -245,13 +248,16 @@ async def test_core_intel_mcp_runtime_integration(tmp_path: Path) -> None:
             scopes=[PROJECT_READ, STATIC_READ],
         )
 
-        # Path traversal outside workspace must fail cleanly with PolicyDeniedError
-        with pytest.raises(PolicyDeniedError):
-            await runtime.invoke(
-                "sec_verified_secrets_scan",
-                {"project_id": proj.id, "target_path": "C:/Windows/System32/drivers/etc/hosts"},
-                profile="full",
-            )
+        # Path traversal outside workspace & cwd must fail cleanly with PolicyDeniedError
+        with tempfile.TemporaryDirectory() as outside_dir:
+            outside_file = Path(outside_dir) / "outside.txt"
+            outside_file.write_text("sensitive", encoding="utf-8")
+            with pytest.raises(PolicyDeniedError):
+                await runtime.invoke(
+                    "sec_verified_secrets_scan",
+                    {"project_id": proj.id, "target_path": str(outside_file)},
+                    profile="full",
+                )
 
         # Online OSV audit without network.osint scope must fail with PolicyDeniedError
         with pytest.raises(PolicyDeniedError):
