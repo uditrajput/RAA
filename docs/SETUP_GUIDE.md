@@ -296,7 +296,6 @@ While RAA includes pure-Python implementations for DEX, AXML, ARSC, RFC signing,
 | **`rizin`** | `rizin` | [Rizin Releases](https://rizin.re/) | Fast CLI reverse engineering of ELF shared libraries |
 | **`blutter`** | `blutter` | `git clone https://github.com/worawit/blutter` | Flutter Dart AOT snapshot reversing and class reconstruction |
 | **`il2cppdumper`**| `Il2CppDumper` | [Il2CppDumper Releases](https://github.com/Perfare/Il2CppDumper) | Unity IL2CPP game binary and metadata unpacker |
-| **`hbctool`** | `hbctool` | `pip install hbctool` | React Native Hermes bytecode disassembly and assembler |
 | **`ilspycmd`** | `ilspycmd` | `dotnet tool install -g ilspycmd` | Xamarin/.NET decompilation for cross-platform apps |
 
 ### Tier 3 — AppSec, Threat Detection & Compliance

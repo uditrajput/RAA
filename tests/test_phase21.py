@@ -55,18 +55,18 @@ def runtime(temp_workspace: Path) -> Runtime:
 
 
 def test_v4_version() -> None:
-    assert __version__ == "4.0.0"
+    assert __version__ == "4.0.1"
 
 
 def test_v4_tool_count_constant() -> None:
-    assert PLANNED_TOOL_COUNT == 379
+    assert PLANNED_TOOL_COUNT == 410
 
 
 def test_v4_runtime_info(runtime: Runtime) -> None:
     info = runtime.info()
-    assert info["version"] == "4.0.0"
-    assert info["implemented_tools"] == 379
-    assert info["planned_tools"] == 379
+    assert info["version"] == "4.0.1"
+    assert info["implemented_tools"] == 410
+    assert info["planned_tools"] == 410
 
 
 # --- 2. ToolManagerService Unit Tests ---
@@ -527,7 +527,7 @@ def test_mcp_mesh_list_catalog(temp_workspace: Path) -> None:
     assert "github" in names
     assert "playwright" in names
     assert "postman" in names
-    assert "nuclei" in names
+    assert "nuclei" not in names
 
 
 def test_mcp_mesh_connect_stdio(temp_workspace: Path) -> None:

@@ -53,17 +53,20 @@ for raw_line in sys.stdin:
 
 
 def test_phase1_catalog_and_toolchain_entries() -> None:
-    for tool_id in ("xerj", "iphone-control", "hetty"):
+    for tool_id in ("xerj", "iphone-control"):
         assert tool_id in SUPPORTED_TOOLS
-    for connector_id in (
-        "xerj",
-        "iphone-control",
-        "mobile-mcp",
+    for removed_tool in ("hetty", "app-store-compliance", "smap", "nmap-vulners"):
+        assert removed_tool not in SUPPORTED_TOOLS
+    for connector_id in ("xerj", "iphone-control", "mobile-mcp"):
+        assert connector_id in CATALOGUED_CONNECTORS
+    for removed_conn in (
+        "burp",
+        "nuclei",
         "openosint",
         "burpsuite-mcp-bridge",
         "kali-burp-mcp-bridge",
     ):
-        assert connector_id in CATALOGUED_CONNECTORS
+        assert removed_conn not in CATALOGUED_CONNECTORS
 
 
 @pytest.mark.asyncio

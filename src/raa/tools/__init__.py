@@ -21,6 +21,8 @@ def _build_base_registry() -> CapabilityRegistry:
         artifacts,
         channels,
         cognitive,
+        core_intel,
+        dedex,
         diff,
         dynamic,
         enterprise,
@@ -68,6 +70,7 @@ def _build_base_registry() -> CapabilityRegistry:
         rebuild,
         swarm,
         cognitive,
+        dedex,
         advanced_binary,
         ui_reconstruction,
         enterprise,
@@ -82,6 +85,7 @@ def _build_base_registry() -> CapabilityRegistry:
         source_search_xerj,
         platform_ios_dynamic,
         orchestrator,
+        core_intel,
     ):
         module.register(registry)
     return registry

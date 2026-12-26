@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Tools Integration & Test Scenarios Matrix
 
 > **System Version:** RAA v4.0.0 Production  
-> **Total Implemented Capabilities:** 379 Tools  
+> **Total Implemented Capabilities:** 410 Tools  
 > **Supported Profiles:** `minimal`, `core`, `dynamic`, `api`, `ui`, `admin`, `swarm`, `full`  
 
-This document provides an exhaustive reference of all **379 tools integrated into RAA**, detailing:
+This document provides an exhaustive reference of all **410 tools integrated into RAA**, detailing:
 1. **Tool Purpose & Requirement Case:** In which operational or security scenarios the tool is needed.
 2. **Execution Profiles & Mutability:** Profile requirements and read-only annotations.
 3. **End-to-End Test Case Scenarios:** Verification methodologies ensuring zero-defect production reliability.
@@ -694,4 +694,29 @@ This document provides an exhaustive reference of all **379 tools integrated int
 | `wireless_device_connect` | **Connect Wireless Android Device**<br>Discover, pair, and connect to Android phones, tablets, and TVs over local Wi-Fi without USB cables. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify wireless_device_connect handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `wireless_device_status` | **Check Wireless Device Status**<br>Check connection state, IP, battery, model, and active Wi-Fi debugging port. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify wireless_device_status handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `wireless_perf_benchmark` | **Benchmark Wireless TV Performance**<br>Capture cold start time, memory PSS, and Perfetto trace slicing over Wi-Fi. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify wireless_perf_benchmark handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
+
+## Core_intel Tools: Native Zero-Download Security, Hermes, OSV, Compliance & OSINT Engines
+
+**Total Tools:** 11  
+**Operational Domain & Requirement:** Native zero-download pure-Python core engines for static taint, secret verification, Hermes bytecode decompilation, dependency/store auditing, HTTP template/fuzz scanning, TCP/TLS banner CVE auditing, OSINT, compact `@eN` UI snapshots, portable `.raatrace` bundles, and host diagnostics.
+**Implementation Modules:** `src/raa/tools/core_intel.py`, `src/raa/services/security/taint_engine.py`, `src/raa/services/security/secret_scanner.py`, `src/raa/services/framework_adapters/hermes_decompiler.py`, `src/raa/services/security/osv_intel.py`, `src/raa/services/security/http_scanner.py`, `src/raa/services/security/network_audit.py`, `src/raa/services/security/store_compliance.py`.  
+**Global Test Case Scenario:** Verify cycle-safe taint flows, redacted secret scanning, real `.hbc` parsing, SSRF-blocked URLs/hosts, mocked `httpx` OSV/OSINT/HTTP responses, APK/IPA store compliance, and `network.osint` scope enforcement (`tests/test_core_intel_and_security.py`, `tests/test_mesh_native_replacements.py`).
+
+| Tool Name | Title / Description | Profiles | Access Mode | Specific Test Scenario |
+|---|---|---|:---:|---|
+| `sec_dalvik_taint_analyze` | **Native Inter-Procedural Dalvik Taint Analysis**<br>Cycle-safe source-to-sink Dalvik/Smali taint engine with sanitizer detection. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify inter-procedural taint path detection, sanitizer suppression, and cycle termination. |
+| `sec_verified_secrets_scan` | **Native Verified Secret & Entropy Scanner**<br>Structurally verify AWS/GCP/GitHub/Stripe/JWT/PEM secrets and high-entropy assignments with redaction. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify raw secrets are masked in tool and Evidence outputs; reject out-of-workspace paths. |
+| `rn_hermes_native_decompile` | **Native Hermes `.hbc` Bytecode Parser & Pseudo-JS Decompiler**<br>Parse `.hbc` headers, string tables, and function headers natively into pseudo-JS. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify valid `.hbc` v96 parsing and secret harvesting; reject invalid magic bytes. |
+| `sec_osv_sdk_audit` | **Native OSV & Google Play SDK Vulnerability Audit**<br>Extract Maven/Gradle coordinates and audit offline Play SDK advisories or live `api.osv.dev`. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify offline APK `META-INF` extraction, mocked OSV batch query, and `network.osint` scope check. |
+| `sec_store_compliance_audit` | **Native Google Play & Apple App Store Compliance Audit**<br>Audit APK `targetSdkVersion`, permissions, 16KB ELF alignment, and iOS `Info.plist` keys. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify detection of debuggable/cleartext/restricted-permission APKs and iOS `Info.plist` gaps. |
+| `sec_http_template_scan` | **Native HTTP Template Vulnerability Scanner**<br>Pure-Python HTTPS template, CORS, and security header scanner with SSRF guard. | `api, full` | Read-Only | Verify exposed `.env`/GraphQL/CORS detection via `MockTransport` and SSRF IP blocking. |
+| `api_http_replay_fuzz` | **Native HTTP Replay, Diff & Parameter Fuzzer**<br>Pure-Python HTTPS replay and baseline-diffed IDOR/auth/injection fuzzer. | `api, full` | Mutating | Verify status/length/XSS reflection anomaly detection via `MockTransport`. |
+| `net_port_service_audit` | **Native Port, TLS & Banner CVE Audit**<br>Pure-Python async TCP port, TLS cert, and banner CVE mapper. | `api, full` | Read-Only | Verify SSRF rejection of localhost/private/link-local hosts and banner CVE matching. |
+| `net_osint_recon` | **Native Domain DoH, RDAP & CT-Log OSINT**<br>Pure-Python DNS-over-HTTPS, RDAP, and `crt.sh` subdomain recon. | `api, full` | Read-Only | Verify mocked DoH/RDAP/crt.sh parsing and `EngineUnavailableError` on transport errors. |
+| `net_web_search` | **Native HTTPS Web Search (OSINT)**<br>Native DuckDuckGo / validated SearXNG HTTPS web search with SSRF protection. | `api, full` | Read-Only | Verify mocked search parsing, SSRF URL blocking, and `EngineUnavailableError` handling. |
+| `net_threat_intel_lookup` | **Native Threat Intelligence IOC Lookup**<br>Native Abuse.ch MalwareBazaar & URLhaus hash/URL/domain reputation lookup. | `api, full` | Read-Only | Verify IOC validation and mocked MalwareBazaar/URLhaus reputation responses. |
+| `ui_compact_snapshot` | **Compact `@eN` UI Snapshot & Handle Resolver**<br>Prune Android XML or iOS JSON UI trees into `@e1..@eN` handles with tap coordinates. | `ui, full` | Read-Only | Verify XML/JSON pruning, `@eN` handle resolution, and XXE DOCTYPE rejection. |
+| `evidence_trace_bundle_export` | **Export Portable Verification Trace Bundle**<br>Package artifacts, SHA-256 digests, and Evidence into `.raatrace.json` + HTML report. | `api, core, dynamic, full, swarm, ui` | Mutating | Verify SHA-256 seal generation, HTML XSS escaping, and workspace path containment. |
+| `evidence_trace_bundle_verify` | **Verify Portable Verification Trace Bundle**<br>Recompute and verify canonical SHA-256 integrity seal of `.raatrace.json` bundles. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify valid seal passes and tampered bundle body fails verification. |
+| `platform_host_doctor` | **Enhanced Host & Virtualization Doctor**<br>Inspect OS, Python, workspace disk headroom, KVM/WSL, Docker, and ADB readiness. | `admin, api, core, dynamic, full, swarm, ui` | Read-Only | Verify structured host capability checks and `core_ready` status. |
 

@@ -30,7 +30,7 @@ A visual walkthrough of the **RAA Studio (`v4.0.0`) Setup & Tool Manager Web UI*
 
 ## 4. MCP Mesh
 
-**External MCP Connectors & Ecosystem Mesh** (`21` available connectors) with category and status filters, search, custom MCP server registration (`+ Add Custom MCP Server`), and 1-click `Configure & Connect` / `Stage` controls for GitHub, Playwright, Postman, Apify, Burp Suite, Nuclei, Nacos, Filesystem, and more.
+**External MCP Connectors & Ecosystem Mesh** (`16` available connectors) with category and status filters, search, custom MCP server registration (`+ Add Custom MCP Server`), and 1-click `Configure & Connect` / `Stage` controls for GitHub, Playwright, Postman, Apify, Nacos, Filesystem, and more.
 
 ![MCP Mesh](ScreenShots/04-MCP_Mesh.png)
 

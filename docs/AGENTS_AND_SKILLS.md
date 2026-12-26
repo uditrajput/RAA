@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Current_Release-v4.0.0_Production-success?style=flat-square" alt="Current Release: v4.0.0 Production">
-  <img src="https://img.shields.io/badge/Total_Tools-379_Implemented-blue?style=flat-square" alt="Total Tools: 379 Implemented">
+  <img src="https://img.shields.io/badge/Total_Tools-410_Implemented-blue?style=flat-square" alt="Total Tools: 410 Implemented">
   <img src="https://img.shields.io/badge/Tests-740+_Passing-brightgreen?style=flat-square" alt="Tests: 740+ Passing">
 </p>
 <p align="center">
@@ -164,16 +164,16 @@ RAA packages its most frequently used operational workflows into **23 Reusable S
 | `raa-flutter-reversing` | Flutter Deep Reverse Engineering | `flutter_assets`, `flutter_patch_tls`, `flutter_dump_strings` | Dart classes, API URLs, and proxy-patched APK. |
 | `raa-native-reversing` | Native Library & JNI Audit | `native_symbols`, `native_disassemble`, `native_decompile` | C pseudocode & JNI method bridge mappings. |
 | `raa-security-audit` | OWASP MASVS & Privacy Audit | `security_scan_static`, `privacy_data_flows`, `quark_score` | Formatted markdown security report & STIX 2.1 IOCs. |
-| `raa-app-store-compliance` | App Store & Google Play Pre-Submission Compliance | `security_scan_static`, `privacy_data_flows`, `quark_score`, `tool_manager_download` | Store rejection risk report, Data Safety / Privacy Manifest checks, and regulatory deadline alerts (`mjmirza/app-store-compliance`). |
+| `raa-app-store-compliance` | App Store & Google Play Pre-Submission Compliance | `sec_store_compliance_audit`, `security_scan_static`, `privacy_data_flows`, `quark_score` | Store rejection risk report, Data Safety / Privacy Manifest checks, and 16KB ELF alignment audit. |
 | `raa-controlled-rebuild` | Controlled APK Patching & Rebuild | `apk_patch`, `apk_sign`, `verify_behavior`, `test_run` | Signed patched APK & behavioral verification report. |
 | `raa-android-tv-studio` | Android TV & 10-Foot Living Canvas Studio | `tv_ui_redesign`, `visual_screendiff_verify`, `wireless_perf_benchmark` | Android TV Compose M3 screens, screendiff, and Perfetto trace. |
 | `raa-cadence-controller` | Mobile Notification Cadence Controller | `channel_intensity_configure`, `channel_intensity_get` | Interval & urgency break-in cadence configuration. |
 | `raa-mcp-mesh-manager` | Dynamic External MCP Mesh Manager | `mcp_mesh_connect`, `mcp_mesh_list`, `mcp_mesh_inspect`, `mcp_mesh_test` | Connected external MCP server inventory & health status. |
 | `raa-mobile-agent` | Two-Way Mobile Agent (Telegram/WhatsApp) | `channel_prompt_receive`, `channel_message_dispatch`, `channel_apk_deliver` | Mobile chat execution & direct APK delivery. |
-| `raa-nmap-vulners` | Nmap & Vulners Backend Recon | `api_list_operations`, `osint_*` | Backend host port & CVE vulnerability mapping. |
+| `raa-nmap-vulners` | Backend Port & Banner CVE Recon | `net_port_service_audit`, `api_list_operations` | Backend host port, TLS, and CVE vulnerability mapping. |
 | `raa-self-evolving-recipes` | Self-Evolving Procedural Recipes | `skills_procedure_save`, `skills_procedure_patch`, `recipe_self_evolve` | Saved/patched procedural recipes & `MEMORY.md` lessons. |
 | `raa-setup-wizard` | Interactive Setup & Onboarding Wizard | `open_setup_ui`, `setup_state_get`, `setup_skip_register` | Guided onboarding state & toolchain setup. |
-| `raa-smap-recon` | Smap Passive Port & Service Recon | `api_list_operations`, `osint_*` | Passive Shodan-based host & service recon report. |
+| `raa-smap-recon` | Passive Backend & OSINT Recon | `net_osint_recon`, `net_port_service_audit`, `api_list_operations` | Passive DNS/RDAP/CT-log & service recon report. |
 | `raa-toolchain-manager` | Dynamic Toolchain & Engine Manager | `tool_manager_list`, `tool_manager_download`, `tool_manager_verify` | Verified reversing binaries & auto-PATH configuration. |
 | `raa-vault-guard` | Zero-Knowledge Vault & Content Shield | `vault_*`, `untrusted_content_wrap` | Redacted secret references & quarantined untrusted blocks. |
 | `raa-wireless-device-gateway` | Wireless ADB & Wi-Fi Device Gateway | `wireless_device_connect`, `wireless_device_status`, `wireless_apk_push` | Cable-free Wi-Fi pairing, base64 APK push & port checks. |

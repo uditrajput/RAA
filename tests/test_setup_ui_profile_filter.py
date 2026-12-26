@@ -71,16 +71,11 @@ def test_setup_profile_endpoints_roundtrip(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_app_store_compliance_skill_and_tool_registered() -> None:
-    assert "app-store-compliance" in SUPPORTED_TOOLS
-    meta = SUPPORTED_TOOLS["app-store-compliance"]
-    assert meta["category"] == "security"
-    assert meta["github_url"] == "https://github.com/mjmirza/app-store-compliance"
+    for removed in ("app-store-compliance", "smap", "nmap-vulners", "hetty"):
+        assert removed not in SUPPORTED_TOOLS
 
     skills = {s.id: s for s in SkillService().discover()}
     assert "raa-app-store-compliance" in skills
-    assert "app-store-compliance" in skills["raa-app-store-compliance"].content
-    assert "smap" in SUPPORTED_TOOLS
-    assert "nmap-vulners" in SUPPORTED_TOOLS
     assert "raa-smap-recon" in skills
     assert "raa-nmap-vulners" in skills
 
