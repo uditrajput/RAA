@@ -203,18 +203,34 @@ class SelfEvolutionService:
         }
 
     def query_lessons(self, query: str = "") -> dict[str, Any]:
-        """Queries curated memory lessons and anti-patterns."""
+        """Queries curated memory lessons and anti-patterns with tokenized relevance ranking."""
         if not self.memory_file.exists():
-            return {"lessons": [], "total": 0}
+            return {"status": "success", "query": query, "matched_lessons": [], "total_matches": 0}
 
         with open(self.memory_file, encoding="utf-8") as f:
             content = f.read()
 
-        lessons = []
+        clean_query = query.strip().lower()
+        tokens = [t for t in clean_query.split() if t]
+        scored: list[tuple[float, str]] = []
         for line in content.splitlines():
-            line = line.strip()
-            if line.startswith("- **[") and (not query or query.lower() in line.lower()):
-                lessons.append(line)
+            stripped = line.strip()
+            if not stripped.startswith("- **["):
+                continue
+            low = stripped.lower()
+            if not tokens:
+                scored.append((1.0, stripped))
+                continue
+            matched_tokens = sum(1 for tok in tokens if tok in low)
+            if matched_tokens == 0:
+                continue
+            score = matched_tokens / len(tokens)
+            if clean_query in low:
+                score += 0.5
+            scored.append((round(score, 3), stripped))
+
+        scored.sort(key=lambda item: item[0], reverse=True)
+        lessons = [item[1] for item in scored]
 
         return {
             "status": "success",

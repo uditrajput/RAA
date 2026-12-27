@@ -472,3 +472,13 @@ def test_setup_tools_open_path_resolves_missing_tool_dir(tmp_path: Path, monkeyp
     assert out["status"] == "success"
     assert tools_dir.is_dir()
     assert opened == [str(tools_dir.resolve())]
+
+
+def test_posix_subnet_sweep_parses_arp_output(monkeypatch) -> None:
+    import raa.api.setup_ui as setup_ui_mod
+
+    monkeypatch.setattr(setup_ui_mod.os, "name", "posix")
+    monkeypatch.setattr(setup_ui_mod, "_probe_host_live", lambda ip: ip == "192.168.1.42")
+    res = setup_ui_mod._active_subnet_sweep("192.168.1", "192.168.1.7")
+    assert "192.168.1.42" in res
+    assert "192.168.1.7" not in res

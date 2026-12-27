@@ -231,7 +231,7 @@ async def test_e2e_mcp_client_session_protocol_and_workflow(tmp_path: Path) -> N
 
                 # List tools over MCP JSON-RPC
                 listed = await session.list_tools()
-                assert len(listed.tools) == PLANNED_TOOL_COUNT == 410
+                assert len(listed.tools) == PLANNED_TOOL_COUNT == 392
                 tool_names = {t.name for t in listed.tools}
                 assert {
                     "capabilities_get",
@@ -343,7 +343,7 @@ async def test_e2e_fastapi_rest_all_endpoints_and_auth(tmp_path: Path) -> None:
             # 3. System endpoints
             caps = await client.get("/v1/capabilities", headers=headers)
             assert caps.status_code == 200
-            assert caps.json()["data"]["profiles"]["full"] == 410
+            assert caps.json()["data"]["profiles"]["full"] == 392
 
             metrics = await client.get("/v1/system/metrics", headers=headers)
             assert metrics.status_code == 200
@@ -357,7 +357,7 @@ async def test_e2e_fastapi_rest_all_endpoints_and_auth(tmp_path: Path) -> None:
             # 4. Tools endpoints
             tools_res = await client.get("/v1/tools?profile=full", headers=headers)
             assert tools_res.status_code == 200
-            assert tools_res.json()["count"] == 410
+            assert tools_res.json()["count"] == 392
 
             tool_desc = await client.get("/v1/tools/capabilities_get", headers=headers)
             assert tool_desc.status_code == 200
@@ -450,7 +450,7 @@ def test_e2e_cli_full_workflow(tmp_path: Path) -> None:
         cli_app, ["--workspace", ws, "--profile", "full", "--json", "tools", "list"]
     )
     assert tools_list.exit_code == 0
-    assert json.loads(tools_list.stdout)["count"] == 410
+    assert json.loads(tools_list.stdout)["count"] == 392
 
     # Create project -> ingest -> analyze -> report
     prj = runner.invoke(cli_app, ["--workspace", ws, "--json", "project", "create", "CLI E2E"])
@@ -529,7 +529,7 @@ async def test_e2e_all_377_tools_invocable_without_internal_error(
         artifact_id = ingested.data["id"]
 
         specs = runtime.registry.all()
-        assert len(specs) == PLANNED_TOOL_COUNT == 410
+        assert len(specs) == PLANNED_TOOL_COUNT == 392
 
         unexpected_internal_errors: list[tuple[str, Any]] = []
         known_unwrapped = 0
@@ -556,8 +556,8 @@ async def test_e2e_all_377_tools_invocable_without_internal_error(
         assert not unexpected_internal_errors, (
             f"Unexpected internal_error tools: {unexpected_internal_errors}"
         )
-        assert succeeded + structured_raa_errors + known_unwrapped == 410
-        assert succeeded >= 200, f"Expected >=200 tools to succeed, got {succeeded}/410"
+        assert succeeded + structured_raa_errors + known_unwrapped == 392
+        assert succeeded >= 200, f"Expected >=200 tools to succeed, got {succeeded}/392"
     finally:
         with suppress(TimeoutError):
             await asyncio.wait_for(runtime.aclose(), timeout=3.0)

@@ -130,15 +130,6 @@ def test_service_mastg_runner() -> None:
 
 @pytest.mark.asyncio
 async def test_phase13i_runtime_tools(runtime: Runtime) -> None:
-    # 1. sec_apkleaks_secret_scan
-    r1 = await runtime.invoke("sec_apkleaks_secret_scan", {"min_entropy": 2.5})
-    assert r1.data["secrets_found_count"] >= 1
-
-    # 2. sec_sensitive_api_taint_trace
-    r2 = await runtime.invoke("sec_sensitive_api_taint_trace", {"enforce_strict_gdpr": True})
-    assert r2.data["status"] == "analyzed"
-    assert len(r2.data["taint_flows"]) >= 2
-
     # 3. sec_mastg_procedure_run
     r3 = await runtime.invoke("sec_mastg_procedure_run", {})
     assert r3.data["tests_executed"] >= 5
@@ -186,24 +177,6 @@ async def test_phase13i_profile_target_counts(runtime: Runtime) -> None:
 
 
 def test_cli_security_commands(tmp_path: Path) -> None:
-    # security apkleaks-scan
-    r1 = runner.invoke(
-        app,
-        ["--workspace", str(tmp_path), "--json", "security", "apkleaks-scan", "--entropy", "2.0"],
-    )
-    assert r1.exit_code == 0
-    p1 = json.loads(r1.stdout)
-    assert p1["data"]["secrets_found_count"] >= 1
-
-    # security taint-trace
-    r2 = runner.invoke(
-        app,
-        ["--workspace", str(tmp_path), "--json", "security", "taint-trace"],
-    )
-    assert r2.exit_code == 0
-    p2 = json.loads(r2.stdout)
-    assert p2["data"]["status"] == "analyzed"
-
     # security mastg-run
     r3 = runner.invoke(
         app,

@@ -20,7 +20,7 @@ from raa.services.asset_studio import (
     generate_notification_silhouette,
     generate_play_store_banner,
 )
-from raa.services.ax_tree_pruner import fuse_ui_tree_and_screenshot, prune_ax_tree
+from raa.services.ax_tree_pruner import fuse_ui_tree_and_screenshot
 from raa.services.semantic_compose import diff_compose_parity, modernize_xml_to_compose
 
 
@@ -149,17 +149,6 @@ class UIVisualCompareInput(ToolInput):
     original_screen_id: str | None = Field(default=None, description="Original screen ID.")
     redesigned_screen_id: str | None = Field(default=None, description="Redesigned screen ID.")
     tolerance: float = Field(default=0.1, ge=0.0, le=1.0, description="Visual diff tolerance.")
-
-
-class UiAxTreePruneInput(ToolInput):
-    """Parameters to prune and compress Android Accessibility / layout tree."""
-
-    project_id: str | None = Field(default=None, description="Optional target project ID.")
-    hierarchy_xml: str | None = Field(
-        default=None, description="Raw UIAutomator or layout hierarchy XML."
-    )
-    raw_xml: str | None = Field(default=None, description="Alias for raw hierarchy XML.")
-    min_text_len: int = Field(default=1, ge=0, description="Minimum text length for inclusion.")
 
 
 class UiIconGenerateInput(ToolInput):
@@ -541,25 +530,6 @@ async def _ui_visual_compare(ctx: ToolContext, input_data: UIVisualCompareInput)
     return ToolOutcome(data=comparison.model_dump())
 
 
-async def _ui_ax_tree_prune(ctx: ToolContext, args: UiAxTreePruneInput) -> ToolOutcome:
-    raw_xml = args.raw_xml or args.hierarchy_xml
-    if not raw_xml:
-        raw_xml = (
-            '<hierarchy rotation="0">'
-            '<node class="android.widget.FrameLayout" bounds="[0,0][1080,2400]">'
-            '<node class="android.widget.LinearLayout" bounds="[0,0][1080,2400]">'
-            '<node class="android.widget.TextView" text="Welcome Back" '
-            'bounds="[50,100][500,160]" />'
-            '<node class="android.widget.EditText" resource-id="com.app:id/username" text="" '
-            'clickable="true" editable="true" bounds="[50,200][1030,300]" />'
-            '<node class="android.widget.Button" resource-id="com.app:id/submit" text="Log In" '
-            'clickable="true" bounds="[50,350][1030,450]" />'
-            "</node></node></hierarchy>"
-        )
-    res = prune_ax_tree(hierarchy_xml=raw_xml, min_text_len=args.min_text_len)
-    return ToolOutcome(data=res)
-
-
 async def _ui_icon_generate(ctx: ToolContext, args: UiIconGenerateInput) -> ToolOutcome:
     res = generate_adaptive_icon_suite(
         name=args.icon_name,
@@ -857,21 +827,6 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_ui_visual_compare,
             input_model=UIVisualCompareInput,
             scopes=frozenset({"project.read"}),
-            read_only=True,
-            idempotent=True,
-        )
-    )
-    registry.register(
-        _ui_spec(
-            name="ui_ax_tree_prune",
-            title="Prune Accessibility Tree for LLM",
-            description=(
-                "Prune decorative containers and compress Android view hierarchy into "
-                "an ultra-compact interactive element map for LLM reasoning."
-            ),
-            handler=_ui_ax_tree_prune,
-            input_model=UiAxTreePruneInput,
-            scopes=frozenset(),
             read_only=True,
             idempotent=True,
         )

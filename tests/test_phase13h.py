@@ -177,11 +177,6 @@ async def test_phase13h_runtime_tools(runtime: Runtime) -> None:
     assert r4.data["is_hermes_bytecode"] is True
     assert r4.data["format"] == "HBC"
 
-    # 5. rn_hermes_decompile
-    r5 = await runtime.invoke("rn_hermes_decompile", {"extract_secrets": True})
-    assert r5.data["status"] == "decompiled"
-    assert len(r5.data["secrets_harvested"]) >= 3
-
     # 6. dyn_scrcpy_inject_fast
     r6 = await runtime.invoke(
         "dyn_scrcpy_inject_fast",
@@ -279,16 +274,6 @@ def test_cli_react_native_commands(tmp_path: Path) -> None:
     assert r1.exit_code == 0
     p1 = json.loads(r1.stdout)
     assert p1["data"]["is_hermes_bytecode"] is True
-
-    # hermes-decompile
-    r2 = runner.invoke(
-        app,
-        ["--workspace", str(tmp_path), "--json", "react-native", "hermes-decompile"],
-    )
-    assert r2.exit_code == 0
-    p2 = json.loads(r2.stdout)
-    assert p2["data"]["status"] == "decompiled"
-    assert len(p2["data"]["secrets_harvested"]) >= 3
 
 
 def test_cli_dynamic_commands(tmp_path: Path) -> None:

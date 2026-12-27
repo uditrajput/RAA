@@ -39,6 +39,7 @@ def _build_base_registry() -> CapabilityRegistry:
         rebuild,
         recipes,
         security,
+        session_control,
         setup,
         source_search_xerj,
         swarm,
@@ -48,6 +49,7 @@ def _build_base_registry() -> CapabilityRegistry:
         unpacking,
         vault_shield,
         wireless_tv,
+        workflow_rigor,
     )
 
     registry = CapabilityRegistry()
@@ -86,6 +88,8 @@ def _build_base_registry() -> CapabilityRegistry:
         platform_ios_dynamic,
         orchestrator,
         core_intel,
+        workflow_rigor,
+        session_control,
     ):
         module.register(registry)
     return registry

@@ -7,9 +7,9 @@
 **Release Date:** December 26, 2026  
 **Tag:** `v4.0.1`  
 **Milestone:** Phase 22 (Zero-Download Native Core Engines & Security Hardening)  
-**Total Implemented Tools:** **410** (+31 New Tools from v4.0.0 baseline of 379)  
-**Total CLI Commands:** **359**  
-**Tests Passing:** 757+ (100% pass rate, 0 warnings)
+**Total Implemented Tools:** **392** (Streamlined by removing 32 duplicate/non-relevant tools, replacing redundant external connectors natively, and adding workflow rigor, cross-harness handoffs & action approvals)  
+**Total CLI Commands:** **342**  
+**Tests Passing:** 804 (100% pass rate, 0 warnings)
 
 ---
 
@@ -17,9 +17,9 @@
 
 | Subsystem Component | v4.0.0 Baseline | v4.0.1 Production | Net Added in v4.0.1 | Primary Architectural Focus |
 | :--- | :---: | :---: | :---: | :--- |
-| 🛠️ **Implemented MCP Tools** | **379** | **410** | **+31 Tools** | Native DeDex DEX/JNI Engine + 15 Zero-Download Core Security, Hermes, OSV, HTTP/Network, Compliance, UI Snapshot, Trace Bundle & Host Doctor Tools |
-| 💻 **CLI Commands** | **345** | **359** | **+14 Commands** | `sec-dalvik-taint`, `sec-verified-secrets`, `sec-osv-audit`, `sec-store-compliance`, `sec-http-scan`, `api-replay-fuzz`, `net-port-audit`, `net-osint-recon`, `net-web-search`, `net-threat-intel`, `ui-compact-snapshot`, `trace-export`, `trace-verify`, `host-doctor` |
-| 🧹 **External Connector Cleanup** | **21 Connectors** | **16 Connectors** | **-5 Redundant** | Removed external `nuclei`, `burp`, `openosint`, `burpsuite-mcp-bridge`, `kali-burp-mcp-bridge` connectors and `hetty`, `smap`, `nmap-vulners`, `app-store-compliance` downloads — now 100% native in core |
+| 🛠️ **Implemented MCP Tools** | **379** | **392** | **+45 Added / -32 Deduplicated** | Native DeDex DEX/JNI Engine + Zero-Download Core Security, Hermes, OSV, HTTP/Network, HAR/Multi-Language API, Experiment Ledger, Compliance, UI Snapshot, Trace Bundle & Host Doctor Tools (with 6 core-superseded duplicates & 26 non-RAA tools removed) |
+| 💻 **CLI Commands** | **345** | **342** | **+29 Added / -32 Removed** | Native security, API collection, source indexing/passage, experiment ledger, workflow rigor, session handoff, approval queue, compliance, UI snapshot, trace bundle, host doctor, and DEX commands |
+| 🧹 **External Connector Cleanup** | **21 Connectors** | **9 Connectors** | **-12 Redundant** | Removed redundant external connectors and standalone tool downloads — now implemented natively in RAA core |
 
 ---
 
@@ -36,16 +36,18 @@
 - **Pure-Python Hermes `.hbc` Bytecode Parser & Decompiler (`rn_hermes_native_decompile`):** Native `.hbc` header, string table, overflow table, and function opcode disassembly into pseudo-JS with secret harvesting (`src/raa/services/framework_adapters/hermes_decompiler.py`).
 - **OSV & Google Play SDK Vulnerability Audit (`sec_osv_sdk_audit` / `raa sec-osv-audit`):** Maven/Gradle coordinate extraction from APKs with offline Play SDK/CVE advisories and optional live `api.osv.dev` batch queries (`src/raa/services/security/osv_intel.py`).
 - **Pre-Submission Store Compliance Audit (`sec_store_compliance_audit` / `raa sec-store-compliance`):** Pure-Python Google Play (`targetSdkVersion`, restricted permissions, `debuggable`, cleartext traffic, 16KB ELF `p_align`) and Apple App Store (`Info.plist` privacy usage keys) compliance checks (`src/raa/services/security/store_compliance.py`).
-- **HTTP Template Scanner & Replay/Fuzzer (`sec_http_template_scan`, `api_http_replay_fuzz` / `raa sec-http-scan`, `raa api-replay-fuzz`):** SSRF-protected HTTPS template/CORS/header scanner and baseline-diffed IDOR/auth/injection fuzzer (`src/raa/services/security/http_scanner.py`).
+- **HAR-to-OpenAPI & Multi-Language Client Synthesis (`api_har_ingest_synthesize` / `raa api-har-synthesize`, upgraded `api_generate_client`):** Ingests `.har` captures, filters static/telemetry noise, infers redacted auth/pagination patterns, and generates typed clients in **Python, TypeScript, Go, and Kotlin** (`src/raa/services/api/har_synthesizer.py`, `src/raa/services/api/client_gen.py`).
 - **Port, TLS & Banner CVE Audit + Domain OSINT (`net_port_service_audit`, `net_osint_recon` / `raa net-port-audit`, `raa net-osint-recon`):** Async TCP/TLS probing with banner CVE mapping and DoH/RDAP/`crt.sh` subdomain recon (`src/raa/services/security/network_audit.py`).
 - **Native HTTPS Web Search & Threat Intel (`net_web_search`, `net_threat_intel_lookup` / `raa net-web-search`, `raa net-threat-intel`):** Built-in HTTPS search (DuckDuckGo / validated SearXNG) and Abuse.ch MalwareBazaar / URLhaus IOC reputation lookups (`src/raa/services/security/osv_intel.py`).
 
-### 3. Verification & Agent Ergonomics
-- **Compact `@eN` UI Element Snapshots (`ui_compact_snapshot` / `raa ui-compact-snapshot`):** Prunes Android XML and iOS JSON UI trees into `@e1..@eN` handles with tap coordinates (`src/raa/services/ui_snapshot.py`).
-- **Portable `.raatrace.json` Bundles & Offline HTML Reports (`evidence_trace_bundle_export`, `evidence_trace_bundle_verify` / `raa trace-export`, `raa trace-verify`):** SHA-256 sealed verification bundles with XSS-escaped HTML reports and constant-time tamper verification (`src/raa/services/trace_bundle.py`).
-- **Enhanced Host Prerequisite Doctor (`platform_host_doctor` / `raa host-doctor`):** Structured diagnostics for Python, OS, workspace disk headroom, KVM/WSL, Docker, and ADB (`src/raa/services/host_doctor.py`).
+### 3. Workflow Rigor, Cross-Harness Continuity, Approvals & Invariants
+- **Completion Proof Gate & Two-Stage Review:** Mandatory evidence-backed approval gate (`workflow_rigor.py`) and upgraded two-stage review separating spec/evidence compliance from quality/risk hygiene.
+- **4-Phase Systematic Debugging & Parallel Read-Only Triage:** Root-cause debugging backed by the SQLite experiment ledger with failed-hypothesis deduplication, reusable async condition-based waiting, and bounded parallel read-only dispatch with an independent `reviewer_gate`.
+- **Cross-Harness Session Handoffs & HITL Action Approvals:** SHA-256 integrity-verified SQLite session handoff bundles (`session_handoff.py`), TTL-bounded secret-redacted action approval queue (`action_approval.py`), and inbound Telegram/WhatsApp `approve <id>` / `reject <id>` support.
+- **Native FTS5/BM25 Source Search, API Collection Runner & Expanded Packer Fingerprinting:** Local SQLite FTS5/BM25 index & exact line-range passage reader (`source_search_native.py`), SSRF-safe API collection runner (`collection_runner.py`), and 20+ packer/protector/obfuscator/compiler rules (`packer_detector.py`).
+- **Skill Manifest Validator & AST Architecture Invariants:** Automated `SKILL.md` validation against live registry tools and AST checks enforcing `services/` layer isolation and banning `os.system` / `shell=True`.
 
 ### 4. Security Audit & Quality Gates
 - SSRF & DNS-rebinding guards blocking `http://`, `localhost`, `.local`, `.internal`, and non-public IP ranges.
 - XML `<!DOCTYPE`/`<!ENTITY` rejection (XXE mitigation) and `html.escape(..., quote=True)` (stored XSS mitigation).
-- `ToolInput` (`extra="forbid"`) across all **410** MCP tools, `Workspace` path containment, and `ruff` + `mypy --strict` + `pytest -W default` passing with **0 warnings** and **0 errors**.
+- `ToolInput` (`extra="forbid"`) across all **392** MCP tools, `Workspace` path containment, and `ruff` + `mypy --strict` + `pytest -W default` passing with **0 warnings** and **0 errors**.

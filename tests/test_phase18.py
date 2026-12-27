@@ -179,15 +179,6 @@ async def test_multi_viewport_and_asset_tokens(runtime: Runtime) -> None:
 # 5. Game Engine Dumpers & SQLite Forensics
 @pytest.mark.asyncio
 async def test_game_asset_dump_and_sqlite_forensics(runtime: Runtime) -> None:
-    # 1. Unity dump
-    unity_res = await runtime.invoke(
-        "game_unity_asset_dump",
-        {"package_name": "com.game.unitytarget"},
-    )
-    assert unity_res.data["engine"] == "unity"
-    assert len(unity_res.data["extracted_assets"]) >= 2
-    assert len(unity_res.data["scripts_recovered"]) >= 2
-
     # 2. Godot dump
     godot_res = await runtime.invoke(
         "game_godot_pck_extract",
@@ -208,98 +199,6 @@ async def test_game_asset_dump_and_sqlite_forensics(runtime: Runtime) -> None:
     assert sql_res.data["decrypted_successfully"] is True
 
 
-# 6. docmd llms.txt & Task Observer Evolution
-@pytest.mark.asyncio
-async def test_docmd_compiler_and_skill_evolution(runtime: Runtime, project_id: str) -> None:
-    # 1. docmd compiler
-    doc_res = await runtime.invoke(
-        "docmd_llms_txt_compile",
-        {"project_id": project_id, "title": "Target Mobile App Portal"},
-        profile="admin",
-    )
-    assert "llms.txt" in doc_res.data["llms_txt_content"]
-    assert doc_res.data["tokens_count"] > 0
-
-    # 2. Task observer skill self-evolution
-    evolve_res = await runtime.invoke(
-        "task_observer_skill_evolve",
-        {
-            "skill_name": "raa-apk-triage",
-            "feedback_history": ["Always check 16KB alignment", "Use Kuna decompiler"],
-        },
-        profile="admin",
-    )
-    assert "proposed_prompt_diff" in evolve_res.data
-    assert evolve_res.data["evolution_confidence"] >= 0.9
-
-
-# 7. Dot Reversing Coworker & Visual Ekko Pipeline
-@pytest.mark.asyncio
-async def test_dot_coworker_and_ekko_canvas(runtime: Runtime) -> None:
-    # 1. Coworker session
-    dot_res = await runtime.invoke(
-        "dot_coworker_webrtc_session",
-        {"action": "connect"},
-        profile="dynamic",
-    )
-    assert dot_res.data["webrtc_channel_status"] == "connected"
-    assert dot_res.data["assistant_persona"] == "RAA Dot"
-    assert len(dot_res.data["suggested_actions"]) >= 1
-
-    # 2. Ekko canvas pipeline run
-    ekko_res = await runtime.invoke(
-        "ekko_canvas_pipeline_run",
-        {"graph_name": "FullReverseAndModernize"},
-    )
-    assert ekko_res.data["pipeline_status"] == "succeeded"
-    assert len(ekko_res.data["nodes_executed"]) >= 3
-
-
-# 8. Codewhale TUI, Cryptographic Receipts & Sodu CI/CD
-@pytest.mark.asyncio
-async def test_codewhale_receipts_sodu_and_gh_actions(runtime: Runtime) -> None:
-    # 1. Codewhale TUI
-    tui_res = await runtime.invoke(
-        "tui_codewhale_session",
-        {"action": "launch"},
-    )
-    assert tui_res.data["tui_status"] == "active"
-    assert len(tui_res.data["monitored_subagents"]) >= 2
-
-    # 2. Cryptographic Receipt Signing
-    receipt_res = await runtime.invoke(
-        "receipt_cryptographic_sign",
-        {
-            "tool_name": "apk_rebuild",
-            "input_data": "{'project_id': 'p1'}",
-            "output_data": "{'signed_apk': 'app.apk'}",
-        },
-        profile="admin",
-    )
-    assert receipt_res.data["receipt_id"].startswith("rcpt_")
-    assert receipt_res.data["verified"] is True
-    assert len(receipt_res.data["hmac_sha256_signature"]) == 64
-
-    # 3. Sodu CI/CD Pipeline
-    sodu_res = await runtime.invoke(
-        "sodu_cicd_pipeline_run",
-        {
-            "target_apk": "sample.apk",
-            "patch_recipe": "patch_ssl_pinning",
-        },
-    )
-    assert sodu_res.data["build_success"] is True
-    assert len(sodu_res.data["stages_completed"]) >= 4
-
-    # 4. GitHub Actions Builder Workflow
-    gh_res = await runtime.invoke(
-        "gh_actions_build_android",
-        {"app_name": "SampleBankingApp"},
-    )
-    assert "name: RAA Automated Rebuild & Verify" in gh_res.data["workflow_yaml"]
-    assert gh_res.data["signing_v2v3_configured"] is True
-
-
 # 9. Profile Tool Registry Invariants for Phase 18
 def test_phase18_profile_target_counts(runtime: Runtime) -> None:
     assert runtime.registry.count() >= 300
@@ -312,7 +211,7 @@ def test_phase18_profile_target_counts(runtime: Runtime) -> None:
     assert counts["dynamic"] >= 207
     assert counts["api"] >= 171
     assert counts["ui"] >= 171
-    assert counts["admin"] >= 31
+    assert counts["admin"] >= 29
     assert counts["swarm"] >= 141
     assert counts["full"] >= 300
 
@@ -411,14 +310,6 @@ def test_cli_canvas_subcommands_e2e(tmp_path: Path) -> None:
     data = json.loads(res.stdout)
     assert "primary" in data["data"]["palette"]
 
-    # 11. unity-dump
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "unity-dump", "-p", "com.game"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["engine"] == "unity"
-
     # 12. godot-extract
     res = runner.invoke(
         app, ["--workspace", ws, "--json", "canvas", "godot-extract", "-p", "com.game"]
@@ -435,79 +326,3 @@ def test_cli_canvas_subcommands_e2e(tmp_path: Path) -> None:
     assert res.exit_code == 0
     data = json.loads(res.stdout)
     assert data["data"]["decrypted_successfully"] is True
-
-    # 14. docmd-compile
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "docmd-compile", "-p", p_id, "-t", "Portal"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert "llms.txt" in data["data"]["llms_txt_content"]
-
-    # 15. skill-evolve
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "skill-evolve", "-s", "apk-triage"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert "proposed_prompt_diff" in data["data"]
-
-    # 16. coworker-dot
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "coworker-dot", "-a", "connect"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["webrtc_channel_status"] == "connected"
-
-    # 17. ekko-pipeline
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "ekko-pipeline", "-g", "ReversePipeline"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["pipeline_status"] == "succeeded"
-
-    # 18. tui-codewhale
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "canvas", "tui-codewhale", "-a", "launch"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["tui_status"] == "active"
-
-    # 19. receipt-sign
-    res = runner.invoke(
-        app,
-        [
-            "--workspace",
-            ws,
-            "--json",
-            "canvas",
-            "receipt-sign",
-            "-t",
-            "decompile",
-            "-i",
-            "in",
-            "-o",
-            "out",
-        ],
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["verified"] is True
-
-    # 20. sodu-cicd
-    res = runner.invoke(
-        app,
-        ["--workspace", ws, "--json", "canvas", "sodu-cicd", "--apk", "app.apk", "-r", "recipe"],
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["build_success"] is True
-
-    # 21. gh-actions-gen
-    res = runner.invoke(app, ["--workspace", ws, "--json", "canvas", "gh-actions-gen", "-n", "App"])
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["signing_v2v3_configured"] is True

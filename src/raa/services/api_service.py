@@ -21,7 +21,7 @@ from raa.domain.api import (
 from raa.domain.models import Authority, Confidence
 from raa.errors import NotFoundError
 from raa.services.api.capture_store import FlowStore
-from raa.services.api.client_gen import generate_python_client
+from raa.services.api.client_gen import generate_client_for_language
 from raa.services.api.clustering import cluster_flows
 from raa.services.api.contract import generate_openapi_spec
 from raa.services.api.inference import infer_operation_schemas
@@ -259,7 +259,7 @@ class ApiService:
             spec = self.generate_spec(project_id)
 
         target_dir = output_dir or (self.get_api_dir(project_id) / "clients" / language)
-        res = generate_python_client(spec, target_dir)
+        res = generate_client_for_language(spec, target_dir, language=language)
         return res
 
     def run_contract_tests(

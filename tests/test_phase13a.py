@@ -245,16 +245,6 @@ async def test_phase13a_runtime_tool_invocations(runtime: Runtime, tmp_path: Pat
     assert cdp_res.data["local_port"] == 9222
     assert "adb forward" in cdp_res.data["adb_forward_command"]
 
-    # 6. ui_ax_tree_prune
-    hierarchy_xml = (
-        "<hierarchy><node class='android.widget.Button' text='Pay' "
-        "clickable='true' bounds='[0,0][100,50]'/></hierarchy>"
-    )
-    ax_res = await runtime.invoke(
-        "ui_ax_tree_prune", {"project_id": pid, "raw_xml": hierarchy_xml}, profile="ui"
-    )
-    assert ax_res.data["pruned_element_count"] >= 1
-
     # 7. crawl_endpoint_docs
     docs_file = tmp_path / "endpoints.html"
     docs_file.write_text("POST /api/v1/auth/login", encoding="utf-8")
@@ -333,23 +323,6 @@ def test_phase13a_cli_commands(tmp_path: Path) -> None:
     assert res_cdp.exit_code == 0
     data_cdp = json.loads(res_cdp.stdout)
     assert data_cdp["data"]["local_port"] == 9225
-
-    # 4. ui prune-ax-tree
-    ax_sample = (
-        "<hierarchy><node class='android.widget.Button' text='OK' "
-        "clickable='true' bounds='[0,0][10,10]'/></hierarchy>"
-    )
-    res_ui = _invoke_cli(
-        tmp_path,
-        "--json",
-        "ui",
-        "prune-ax-tree",
-        "--xml",
-        ax_sample,
-    )
-    assert res_ui.exit_code == 0
-    data_ui = json.loads(res_ui.stdout)
-    assert data_ui["data"]["pruned_element_count"] >= 1
 
     # 5. api crawl-docs
     res_crawl = _invoke_cli(

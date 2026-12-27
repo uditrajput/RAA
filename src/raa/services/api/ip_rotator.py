@@ -72,6 +72,8 @@ def create_rotating_proxy_session(
 
     return {
         "session_id": session_id,
+        "execution_state": "dry_run_template",
+        "live_deployed": False,
         "target_url": clean_target,
         "provider": provider,
         "regions_count": len(active_regions),

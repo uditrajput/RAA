@@ -156,6 +156,21 @@ app.add_typer(mcp_mesh_app, name="mcp-mesh")
 app.add_typer(tv_app, name="tv")
 app.add_typer(debloat_app, name="debloat")
 app.add_typer(dedex_app, name="dedex")
+workflow_app = typer.Typer(
+    help="Completion gates, systematic debugging, and parallel read-only triage.",
+    no_args_is_help=True,
+)
+app.add_typer(workflow_app, name="workflow")
+session_app = typer.Typer(
+    help="Cross-harness session handoff bundles.",
+    no_args_is_help=True,
+)
+approval_app = typer.Typer(
+    help="Human-in-the-loop approval queue for high-risk actions.",
+    no_args_is_help=True,
+)
+app.add_typer(session_app, name="session")
+app.add_typer(approval_app, name="approval")
 
 console = Console()
 
@@ -1780,23 +1795,6 @@ def react_native_hermes_extract_cmd(
     _emit(state, payload, title="Hermes Bytecode Bundle Extraction")
 
 
-@react_native_app.command("hermes-decompile")
-def react_native_hermes_decompile_cmd(
-    ctx: typer.Context,
-    bundle_path: str | None = typer.Option(
-        None, "--bundle-path", "-b", help="Path to Hermes bundle."
-    ),
-    no_secrets: bool = typer.Option(False, "--no-secrets", help="Disable secret harvesting."),
-) -> None:
-    """Decompile Hermes bytecode into JavaScript AST and scan for secrets."""
-    state = _state(ctx)
-    args: dict[str, Any] = {"extract_secrets": not no_secrets}
-    if bundle_path:
-        args["bundle_path"] = bundle_path
-    payload = asyncio.run(_invoke(_runtime(state), "rn_hermes_decompile", args))
-    _emit(state, payload, title="Hermes Bytecode Decompilation & Secrets")
-
-
 @unity_app.command("assets")
 def unity_assets(
     ctx: typer.Context,
@@ -2300,20 +2298,6 @@ def ui_visual_compare_cmd(
         )
     )
     _emit(state, payload, title="Visual Comparison")
-
-
-@ui_app.command("prune-ax-tree")
-def ui_prune_ax_tree_cmd(
-    ctx: typer.Context,
-    hierarchy_xml: str | None = typer.Option(None, "--xml", "-x", help="Raw hierarchy XML."),
-) -> None:
-    """Prune and compress Android layout/accessibility hierarchy for LLM reasoning."""
-    state = _state(ctx)
-    args: dict[str, Any] = {}
-    if hierarchy_xml:
-        args["hierarchy_xml"] = hierarchy_xml
-    payload = asyncio.run(_invoke(_runtime(state, "ui"), "ui_ax_tree_prune", args, profile="ui"))
-    _emit(state, payload, title="AX Tree LLM Pruning")
 
 
 @ui_app.command("generate-icon")
@@ -5386,41 +5370,6 @@ def security_email_intel_cmd(
     _emit(state, payload, title="Developer Email OSINT Footprint")
 
 
-@security_app.command("apkleaks-scan")
-def security_apkleaks_scan_cmd(
-    ctx: typer.Context,
-    apk_path: str | None = typer.Option(None, "--apk", "-a", help="Path to target APK file."),
-    min_entropy: float = typer.Option(
-        2.5, "--entropy", "-e", help="Minimum Shannon entropy threshold."
-    ),
-) -> None:
-    """Mine Dalvik bytecode and assets for cloud credentials and API tokens."""
-    state = _state(ctx)
-    args: dict[str, Any] = {"min_entropy": min_entropy}
-    if apk_path:
-        args["apk_path"] = apk_path
-    payload = asyncio.run(_invoke(_runtime(state), "sec_apkleaks_secret_scan", args))
-    _emit(state, payload, title="APKLeaks Cloud Credential Harvest")
-
-
-@security_app.command("taint-trace")
-def security_taint_trace_cmd(
-    ctx: typer.Context,
-    project_id: str | None = typer.Option(None, "--project", "-p", help="Target project ID."),
-    artifact_id: str | None = typer.Option(None, "--artifact", "-a", help="Target artifact ID."),
-    strict: bool = typer.Option(True, "--strict/--no-strict", help="Strict GDPR enforcement."),
-) -> None:
-    """Trace sensitive Android privacy APIs to network and logging transmission sinks."""
-    state = _state(ctx)
-    args: dict[str, Any] = {"enforce_strict_gdpr": strict}
-    if project_id:
-        args["project_id"] = project_id
-    if artifact_id:
-        args["artifact_id"] = artifact_id
-    payload = asyncio.run(_invoke(_runtime(state), "sec_sensitive_api_taint_trace", args))
-    _emit(state, payload, title="Sensitive API Call-Graph & Privacy Taint Trace")
-
-
 @security_app.command("mastg-run")
 def security_mastg_run_cmd(
     ctx: typer.Context,
@@ -6347,133 +6296,6 @@ def cognitive_goldfish_review_cmd(
     _emit(state, payload, title="Goldfish Zero-Context Adversarial Review")
 
 
-@cognitive_app.command("adk-workflow")
-def cognitive_adk_workflow_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-    name: str = typer.Option("adk_pipeline", "--name", "-n", help="ADK workflow name."),
-) -> None:
-    """Execute Google ADK Python state machine workflow with OpenTelemetry tracing."""
-    state = _state(ctx)
-    args = {
-        "project_id": project_id,
-        "workflow_name": name,
-    }
-    payload = asyncio.run(_invoke(_runtime(state), "adk_workflow_run", args))
-    _emit(state, payload, title="Google ADK Workflow Execution")
-
-
-@cognitive_app.command("strategy-select")
-def cognitive_strategy_select_cmd(
-    ctx: typer.Context,
-    target: str = typer.Option(..., "--target", "-t", help="Target APK or component."),
-    obfuscation: str = typer.Option(
-        "low", "--obfuscation", help="none, low, medium, high, packed."
-    ),
-    crypto: bool = typer.Option(False, "--crypto", help="Whether target has native JNI crypto."),
-    loc: int = typer.Option(1000, "--loc", help="Estimated lines of code."),
-) -> None:
-    """Select optimal cognitive reasoning paradigm (Fast ReAct, Plan-Solve, Debate)."""
-    state = _state(ctx)
-    args = {
-        "target": target,
-        "obfuscation_level": obfuscation,
-        "has_native_crypto": crypto,
-        "lines_of_code": loc,
-    }
-    payload = asyncio.run(_invoke(_runtime(state), "reasoning_strategy_select", args))
-    _emit(state, payload, title="Cognitive Reasoning Strategy Decision")
-
-
-@cognitive_app.command("iap-audit")
-def cognitive_iap_audit_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-) -> None:
-    """Audit In-App Purchase and monetization workflows for client-side bypasses."""
-    state = _state(ctx)
-    args = {
-        "project_id": project_id,
-        "declared_permissions": ["com.android.vending.BILLING"],
-        "decompiled_classes": ["com.target.billing.BillingManager"],
-        "string_constants": ["onPurchasesUpdated", "verifyReceiptLocally"],
-    }
-    payload = asyncio.run(
-        _invoke(_runtime(state, "api"), "fin_iap_billing_audit", args, profile="api")
-    )
-    _emit(state, payload, title="IAP & Monetization Vulnerability Audit")
-
-
-@cognitive_app.command("exploit-payoff")
-def cognitive_exploit_payoff_cmd(
-    ctx: typer.Context,
-    vuln_id: str = typer.Option(..., "--vuln-id", help="Vulnerability ID."),
-    title: str = typer.Option(..., "--title", help="Vulnerability title."),
-    severity: str = typer.Option("high", "--severity", help="low, medium, high, critical."),
-    skill: str = typer.Option("intermediate", "--skill", help="Attacker skill required."),
-    asset: str = typer.Option("payment_bypass", "--asset", help="Exploit asset type."),
-) -> None:
-    """Simulate quantitative exploit economics matrix via QuantDinger."""
-    state = _state(ctx)
-    args = {
-        "vulnerability_id": vuln_id,
-        "vulnerability_title": title,
-        "severity": severity,
-        "attacker_skill_required": skill,
-        "exploit_asset_type": asset,
-    }
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "exploit_payoff_simulate", args, profile="admin")
-    )
-    _emit(state, payload, title="QuantDinger Exploit Payoff Simulation")
-
-
-@cognitive_app.command("exec-briefing")
-def cognitive_exec_briefing_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-    app_name: str = typer.Option("Target Mobile App", "--name", "-n", help="Application name."),
-) -> None:
-    """Synthesize board-level executive risk summary and compliance impact."""
-    state = _state(ctx)
-    args = {
-        "project_id": project_id,
-        "app_name": app_name,
-        "vulnerabilities": [
-            {"severity": "critical", "title": "Client-Side Billing Bypass"},
-            {"severity": "high", "title": "Hardcoded Cryptographic Master Key"},
-        ],
-    }
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "exec_briefing_synthesize", args, profile="admin")
-    )
-    _emit(state, payload, title="Executive Cyber Risk Briefing")
-
-
-@cognitive_app.command("whitepaper")
-def cognitive_whitepaper_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-    title: str = typer.Option(..., "--title", help="Research paper title."),
-) -> None:
-    """Synthesize academic-grade vulnerability research whitepaper via Dr. Claw."""
-    state = _state(ctx)
-    args = {
-        "project_id": project_id,
-        "paper_title": title,
-        "vulnerability_mechanisms": [
-            "Control flow obfuscation flattening",
-            "Weak IV reuse in CBC cipher",
-        ],
-    }
-    payload = asyncio.run(
-        _invoke(
-            _runtime(state, "admin"), "sec_research_whitepaper_synthesize", args, profile="admin"
-        )
-    )
-    _emit(state, payload, title="Academic Research Whitepaper & CVE Disclosure")
-
-
 @cognitive_app.command("haystack")
 def cognitive_haystack_cmd(
     ctx: typer.Context,
@@ -6920,18 +6742,6 @@ def canvas_tokens_extract_cmd(
     _emit(state, payload, title="Design Token & Typography Extractor")
 
 
-@canvas_app.command("unity-dump")
-def canvas_unity_dump_cmd(
-    ctx: typer.Context,
-    package: str = typer.Option(..., "--package", "-p", help="Target package name."),
-) -> None:
-    """Extract Unity serialized assets, AssetBundles, and C# scripts from game APK."""
-    state = _state(ctx)
-    args = {"package_name": package}
-    payload = asyncio.run(_invoke(_runtime(state), "game_unity_asset_dump", args))
-    _emit(state, payload, title="Unity Game Asset & Script Dumper")
-
-
 @canvas_app.command("godot-extract")
 def canvas_godot_extract_cmd(
     ctx: typer.Context,
@@ -6959,197 +6769,6 @@ def canvas_sqlite_forensics_cmd(
     _emit(state, payload, title="Mobile SQLite & SQLCipher Forensics")
 
 
-@canvas_app.command("docmd-compile")
-def canvas_docmd_compile_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-    title: str = typer.Option("RAA Intelligence Portal", "--title", "-t", help="Portal title."),
-) -> None:
-    """Compile workspace docs into single-source static portal and llms.txt context file."""
-    state = _state(ctx)
-    args = {"project_id": project_id, "title": title}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "docmd_llms_txt_compile", args, profile="admin")
-    )
-    _emit(state, payload, title="docmd Portal & llms.txt Context Compiler")
-
-
-@canvas_app.command("skill-evolve")
-def canvas_skill_evolve_cmd(
-    ctx: typer.Context,
-    skill: str = typer.Option(..., "--skill", "-s", help="Skill name to evolve."),
-    feedback: list[str] = typer.Option(
-        [], "--feedback", "-f", help="User corrections and feedback."
-    ),
-) -> None:
-    """Analyze session corrections to propose automated self-evolution prompt diffs."""
-    state = _state(ctx)
-    args = {"skill_name": skill, "feedback_history": feedback}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "task_observer_skill_evolve", args, profile="admin")
-    )
-    _emit(state, payload, title="Task Observer Skill Self-Evolution Meta-Agent")
-
-
-@canvas_app.command("coworker-dot")
-def canvas_coworker_dot_cmd(
-    ctx: typer.Context,
-    action: str = typer.Option("connect", "--action", "-a", help="connect, status, disconnect."),
-) -> None:
-    """Manage WebRTC audio/video session with persistent reversing coworker (RAA Dot)."""
-    state = _state(ctx)
-    args = {"action": action}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "dot_coworker_webrtc_session", args, profile="dynamic")
-    )
-    _emit(state, payload, title="RAA Dot Persistent Reversing Coworker")
-
-
-@canvas_app.command("ekko-pipeline")
-def canvas_ekko_pipeline_cmd(
-    ctx: typer.Context,
-    graph: str = typer.Option(..., "--graph", "-g", help="Visual node graph name."),
-) -> None:
-    """Execute visual node-based reversing workflow graphs from Ekko Studio."""
-    state = _state(ctx)
-    args = {"graph_name": graph}
-    payload = asyncio.run(_invoke(_runtime(state), "ekko_canvas_pipeline_run", args))
-    _emit(state, payload, title="Ekko Studio Visual Node Pipeline Runner")
-
-
-@canvas_app.command("tui-codewhale")
-def canvas_tui_codewhale_cmd(
-    ctx: typer.Context,
-    action: str = typer.Option("launch", "--action", "-a", help="launch, status, detach."),
-) -> None:
-    """Manage Codewhale high-performance terminal TUI session with subagent monitoring."""
-    state = _state(ctx)
-    args = {"action": action}
-    payload = asyncio.run(_invoke(_runtime(state), "tui_codewhale_session", args))
-    _emit(state, payload, title="Codewhale Terminal TUI Session")
-
-
-@canvas_app.command("receipt-sign")
-def canvas_receipt_sign_cmd(
-    ctx: typer.Context,
-    tool: str = typer.Option(..., "--tool", "-t", help="Tool name."),
-    input_data: str = typer.Option("{}", "--input", "-i", help="Input data string."),
-    output_data: str = typer.Option("{}", "--output", "-o", help="Output data string."),
-) -> None:
-    """Generate SHA-256 HMAC cryptographic execution receipt for audit compliance."""
-    state = _state(ctx)
-    args = {
-        "tool_name": tool,
-        "input_data": input_data,
-        "output_data": output_data,
-    }
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "receipt_cryptographic_sign", args, profile="admin")
-    )
-    _emit(state, payload, title="Cryptographic Execution Receipt Signer")
-
-
-@canvas_app.command("sodu-cicd")
-def canvas_sodu_cicd_cmd(
-    ctx: typer.Context,
-    apk: str = typer.Option(..., "--apk", help="Target APK path."),
-    recipe: str = typer.Option("patch_root_bypass", "--recipe", "-r", help="Patch recipe."),
-) -> None:
-    """Execute closed-loop decompile-patch-build-verify pipeline with automated rollback."""
-    state = _state(ctx)
-    args = {"target_apk": apk, "patch_recipe": recipe}
-    payload = asyncio.run(_invoke(_runtime(state), "sodu_cicd_pipeline_run", args))
-    _emit(state, payload, title="Sodu Closed-Loop Decompile-Patch-Build Pipeline")
-
-
-@canvas_app.command("gh-actions-gen")
-def canvas_gh_actions_gen_cmd(
-    ctx: typer.Context,
-    name: str = typer.Option("MobileApp", "--name", "-n", help="Application name."),
-) -> None:
-    """Generate GitHub Actions CI/CD workflow YAML for Android building and v2/v3 signing."""
-    state = _state(ctx)
-    args = {"app_name": name}
-    payload = asyncio.run(_invoke(_runtime(state), "gh_actions_build_android", args))
-    _emit(state, payload, title="GitHub Actions Rebuild & Sign Workflow Generator")
-
-
-# --- Phase 19: Enterprise MCP & Multi-Harness CLI Ecosystem CLI Commands ---
-
-
-@enterprise_app.command("postman-run")
-def enterprise_postman_run_cmd(
-    ctx: typer.Context,
-    collection: str = typer.Option(
-        ..., "--collection", "-c", help="Path to Postman collection JSON."
-    ),
-) -> None:
-    """Execute Postman API collection and assertions via Postman MCP."""
-    state = _state(ctx)
-    args = {"collection_path": collection}
-    payload = asyncio.run(_invoke(_runtime(state), "mcp_postman_collection_run", args))
-    _emit(state, payload, title="Postman MCP API Test Collection Runner")
-
-
-@enterprise_app.command("postman-assert")
-def enterprise_postman_assert_cmd(
-    ctx: typer.Context,
-    endpoint: str = typer.Option(..., "--endpoint", "-e", help="Endpoint URL to test."),
-    status: int = typer.Option(200, "--status", "-s", help="Expected HTTP status code."),
-) -> None:
-    """Validate API endpoint responses against expected security contracts."""
-    state = _state(ctx)
-    args = {"endpoint_url": endpoint, "expected_status": status}
-    payload = asyncio.run(_invoke(_runtime(state), "mcp_postman_test_assert", args))
-    _emit(state, payload, title="Postman Living Contract Assertion Tester")
-
-
-@enterprise_app.command("github-pr")
-def enterprise_github_pr_cmd(
-    ctx: typer.Context,
-    repo: str = typer.Option(..., "--repo", "-r", help="Repository (owner/repo)."),
-    title: str = typer.Option(..., "--title", "-t", help="PR title."),
-    head: str = typer.Option(..., "--head", "-h", help="Head feature branch."),
-    base: str = typer.Option("main", "--base", "-b", help="Base branch."),
-) -> None:
-    """Manage Git repositories and open Pull Requests via GitHub MCP."""
-    state = _state(ctx)
-    args = {"repo": repo, "title": title, "head_branch": head, "base_branch": base}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "mcp_github_pr_manage", args, profile="admin")
-    )
-    _emit(state, payload, title="GitHub MCP Pull Request Manager")
-
-
-@enterprise_app.command("playwright-webview")
-def enterprise_playwright_webview_cmd(
-    ctx: typer.Context,
-    url: str = typer.Option(..., "--url", "-u", help="Target WebView or companion URL."),
-) -> None:
-    """Control in-app WebViews and intercept OAuth tokens via Playwright MCP."""
-    state = _state(ctx)
-    args = {"target_url": url, "capture_oauth": True}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "mcp_playwright_webview_test", args, profile="dynamic")
-    )
-    _emit(state, payload, title="Playwright MCP WebView & OAuth Tester")
-
-
-@enterprise_app.command("apify-scrape")
-def enterprise_apify_scrape_cmd(
-    ctx: typer.Context,
-    app_id: str = typer.Option(..., "--app-id", "-a", help="Target application package ID."),
-    store: str = typer.Option(
-        "google_play", "--store", "-s", help="google_play or apple_app_store."
-    ),
-) -> None:
-    """Scrape Google Play and App Store intelligence via Apify MCP."""
-    state = _state(ctx)
-    args = {"app_id": app_id, "store": store}
-    payload = asyncio.run(_invoke(_runtime(state), "mcp_apify_store_scrape", args))
-    _emit(state, payload, title="Apify MCP App Store Intelligence Scraper")
-
-
 @enterprise_app.command("cli-dispatch")
 def enterprise_cli_dispatch_cmd(
     ctx: typer.Context,
@@ -7166,53 +6785,6 @@ def enterprise_cli_dispatch_cmd(
     args = {"harness": harness, "task_instruction": task}
     payload = asyncio.run(_invoke(_runtime(state), "cli_harness_dispatch", args))
     _emit(state, payload, title="Universal Multi-Harness 7-CLI Gateway")
-
-
-@enterprise_app.command("omnigent-enforce")
-def enterprise_omnigent_enforce_cmd(
-    ctx: typer.Context,
-    agent_id: str = typer.Option(..., "--agent-id", "-a", help="Agent identifier."),
-    action: str = typer.Option(..., "--action", help="Action requested."),
-) -> None:
-    """Validate and enforce fail-closed security and budget policies via Omnigent."""
-    state = _state(ctx)
-    args = {"agent_id": agent_id, "requested_action": action}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "omnigent_meta_policy_enforce", args, profile="admin")
-    )
-    _emit(state, payload, title="Omnigent Meta-Policy & Boundary Enforcer")
-
-
-@enterprise_app.command("nacos-register")
-def enterprise_nacos_register_cmd(
-    ctx: typer.Context,
-    service: str = typer.Option("raa-mcp-service", "--service", "-s", help="Service name."),
-    tools: int = typer.Option(312, "--tools", "-t", help="Number of registered tools."),
-) -> None:
-    """Register RAA MCP tool capabilities into enterprise Nacos service registries."""
-    state = _state(ctx)
-    args = {"service_name": service, "tools_count": tools}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "spring_ai_nacos_register", args, profile="admin")
-    )
-    _emit(state, payload, title="Spring AI Nacos Service Discovery Registry")
-
-
-@enterprise_app.command("n8n-sync")
-def enterprise_n8n_sync_cmd(
-    ctx: typer.Context,
-    workflow: str = typer.Option(..., "--workflow", "-w", help="n8n workflow name."),
-    trigger: str = typer.Option(
-        "vulnerability_found", "--trigger", "-t", help="Trigger event name."
-    ),
-) -> None:
-    """Emit and synchronize n8n workflow definitions as code (n8nac)."""
-    state = _state(ctx)
-    args = {"workflow_name": workflow, "trigger_event": trigger}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "n8n_workflow_bridge_sync", args, profile="admin")
-    )
-    _emit(state, payload, title="Enterprise n8n Workflow Automation Bridge")
 
 
 @enterprise_app.command("wasm-sandbox")
@@ -7303,36 +6875,6 @@ def offensive_computer_use_cmd(
     _emit(state, payload, title="Autonomous Computer-Use GUI Reversing Operator")
 
 
-@offensive_app.command("frontier-mode")
-def offensive_frontier_mode_cmd(
-    ctx: typer.Context,
-    mode: str = typer.Option(..., "--mode", "-m", help="Desired mode: react_fast or swarm_deep."),
-    reason: str = typer.Option(
-        "CLI invocation", "--reason", "-r", help="Justification for mode switch."
-    ),
-) -> None:
-    """Dynamically toggle between single-agent ReAct and multi-agent swarm paradigms."""
-    state = _state(ctx)
-    args = {"desired_mode": mode, "reason": reason}
-    payload = asyncio.run(_invoke(_runtime(state), "frontier_mode_switch", args))
-    _emit(state, payload, title="FrontierAgent Dual ReAct / Swarm Switcher")
-
-
-@offensive_app.command("gatekeeper-prompt")
-def offensive_gatekeeper_prompt_cmd(
-    ctx: typer.Context,
-    operation: str = typer.Option(..., "--operation", "-o", help="Operation name to inspect."),
-    preview: str = typer.Option(..., "--preview", "-p", help="Payload preview or diff."),
-) -> None:
-    """Generate OpenMausBot human-in-the-loop impact review and diff preview."""
-    state = _state(ctx)
-    args = {"operation_name": operation, "payload_preview": preview}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "mausbot_gatekeeper_prompt", args, profile="admin")
-    )
-    _emit(state, payload, title="OpenMausBot Safe Execution Gatekeeper & Diff Prompt")
-
-
 @offensive_app.command("exploit-verify")
 def offensive_exploit_verify_cmd(
     ctx: typer.Context,
@@ -7344,22 +6886,6 @@ def offensive_exploit_verify_cmd(
     args = {"vulnerability_id": vuln_id, "proposed_chain": steps}
     payload = asyncio.run(_invoke(_runtime(state), "exploit_chain_verify", args))
     _emit(state, payload, title="Non-Destructive Exploit PoC Chaining & Validator")
-
-
-@offensive_app.command("skillnet-eval")
-def offensive_skillnet_eval_cmd(
-    ctx: typer.Context,
-    suite: str = typer.Option(
-        "full_reverse_gym", "--suite", "-s", help="Evaluation benchmark suite name."
-    ),
-) -> None:
-    """Evaluate agent skill competencies across SkillNet benchmark gym."""
-    state = _state(ctx)
-    args = {"benchmark_suite": suite}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "skillnet_benchmark_eval", args, profile="admin")
-    )
-    _emit(state, payload, title="SkillNet Systematic Benchmark & Evaluation Gym")
 
 
 @offensive_app.command("skillpack")
@@ -7377,36 +6903,6 @@ def offensive_skillpack_cmd(
         _invoke(_runtime(state, "admin"), "skillpack_bundle_manage", args, profile="admin")
     )
     _emit(state, payload, title="Portable Reversing SkillPack Packaging & Distribution")
-
-
-@offensive_app.command("tamper-seal")
-def offensive_tamper_seal_cmd(
-    ctx: typer.Context,
-    report: str = typer.Option(
-        ..., "--report", "-r", help="Audit report markdown or JSON content."
-    ),
-) -> None:
-    """Generate SHA-256 tamper seal and CycloneDX 1.5 SBOM manifest for audit report."""
-    state = _state(ctx)
-    args = {"report_content": report}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "audit_tamper_seal_v3", args, profile="admin")
-    )
-    _emit(state, payload, title="v3.0 Tamper-Evident Report Seal & Final Manifest")
-
-
-@offensive_app.command("benchmark-v3")
-def offensive_benchmark_v3_cmd(
-    ctx: typer.Context,
-    env: str = typer.Option("production", "--env", "-e", help="Target verification environment."),
-) -> None:
-    """Execute v3.0 production quality benchmark across all 322 tools."""
-    state = _state(ctx)
-    args = {"target_environment": env}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "v3_full_system_benchmark", args, profile="admin")
-    )
-    _emit(state, payload, title="v3.0 Full-System Benchmark & Production Quality Gate")
 
 
 async def _run_stdio(runtime: Runtime, profile: ProfileName) -> None:
@@ -8335,6 +7831,246 @@ def host_doctor_cmd(
         )
     )
     _emit(state, payload, title="Host Prerequisite Doctor")
+
+
+@app.command("api-har-synthesize")
+def api_har_synthesize_cmd(
+    ctx: typer.Context,
+    har_path: str = typer.Argument(..., help="Path to .har JSON capture file."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+    title: str = typer.Option("Synthesized HAR API", "--title", help="OpenAPI spec title."),
+) -> None:
+    """Ingest a HAR capture, filter noise, infer auth/pagination, and synthesize OpenAPI."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, default_profile="api"),
+            "api_har_ingest_synthesize",
+            {"har_path": har_path, "project_id": project_id, "title": title},
+        )
+    )
+    _emit(state, payload, title="HAR OpenAPI Synthesis")
+
+
+@app.command("experiment-record")
+def experiment_record_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    hypothesis: str = typer.Argument(..., help="Hypothesis tested."),
+    outcome: str = typer.Option("passed", "--outcome", "-o", help="passed|failed|inconclusive."),
+    action_type: str = typer.Option("general", "--type", "-t", help="Action category."),
+    parent_id: str | None = typer.Option(None, "--parent", help="Optional parent experiment ID."),
+    notes: str = typer.Option("", "--notes", help="Observation notes."),
+) -> None:
+    """Record a reversing hypothesis and trial outcome in the SQLite experiment ledger."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "experiment_record",
+            {
+                "project_id": project_id,
+                "hypothesis": hypothesis,
+                "outcome": outcome,
+                "action_type": action_type,
+                "parent_id": parent_id,
+                "notes": notes,
+            },
+        )
+    )
+    _emit(state, payload, title="Experiment Recorded")
+
+
+@app.command("experiment-tree")
+def experiment_tree_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    outcome: str | None = typer.Option(None, "--outcome", "-o", help="Optional outcome filter."),
+    query: str = typer.Option("", "--query", "-q", help="Optional keyword filter."),
+) -> None:
+    """Query the hypothesis and experiment branch tree for a project."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "experiment_tree_query",
+            {"project_id": project_id, "outcome": outcome, "hypothesis_query": query},
+        )
+    )
+    _emit(state, payload, title="Experiment Tree Ledger")
+
+
+@workflow_app.command("gate-verify")
+def workflow_gate_verify_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    claim: str = typer.Argument(..., help="Claim or completion summary."),
+    evidence_id: list[str] = typer.Option(
+        [], "--evidence", "-e", help="Evidence record ID(s) backing the claim."
+    ),
+) -> None:
+    """Verify a completion or security claim against real SQLite evidence records."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "workflow_completion_gate_verify",
+            {
+                "project_id": project_id,
+                "claim_summary": claim,
+                "evidence_ids": evidence_id,
+            },
+        )
+    )
+    _emit(state, payload, title="Completion Gate Verification")
+
+
+@workflow_app.command("debug-step")
+def workflow_debug_step_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Target project ID."),
+    phase: str = typer.Option(
+        "root_cause_trace",
+        "--phase",
+        "-p",
+        help="root_cause_trace|pattern_comparison|hypothesis_test|fix_verification",
+    ),
+    symptom: str = typer.Option(..., "--symptom", "-s", help="Observed crash or anomaly."),
+    hypothesis: str = typer.Option(..., "--hypothesis", "-h", help="Single testable hypothesis."),
+    note: list[str] = typer.Option([], "--note", "-n", help="Evidence/trace note(s)."),
+    outcome: str | None = typer.Option(None, "--outcome", "-o", help="passed|failed|inconclusive"),
+) -> None:
+    """Advance a 4-phase systematic debugging session in the SQLite experiment ledger."""
+    state = _state(ctx)
+    args: dict[str, Any] = {
+        "project_id": project_id,
+        "phase": phase,
+        "symptom": symptom,
+        "hypothesis": hypothesis,
+        "evidence_notes": note,
+    }
+    if outcome:
+        args["outcome"] = outcome
+    payload = asyncio.run(_invoke(_runtime(state), "workflow_debug_session_step", args))
+    _emit(state, payload, title="Systematic Debugging Step")
+
+
+@workflow_app.command("parallel-run")
+def workflow_parallel_run_cmd(
+    ctx: typer.Context,
+    tasks_json: str = typer.Argument(
+        ..., help='JSON array of read-only tasks: [{"tool": ..., "arguments": {...}}].'
+    ),
+    concurrency: int = typer.Option(4, "--concurrency", "-c", min=1, max=8),
+) -> None:
+    """Run independent read-only MCP tools concurrently with isolated errors."""
+    state = _state(ctx)
+    tasks = json.loads(tasks_json)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "workflow_parallel_triage_run",
+            {"tasks": tasks, "max_concurrency": concurrency},
+        )
+    )
+    _emit(state, payload, title="Parallel Read-Only Triage Run")
+
+
+@skill_app.command("validate")
+def skill_validate_cmd(ctx: typer.Context) -> None:
+    """Validate all discovered SKILL.md files against live registry tools."""
+    state = _state(ctx)
+    payload = asyncio.run(_invoke(_runtime(state), "skill_validate_all", {}))
+    _emit(state, payload, title="Skill Manifest Validation")
+
+
+@session_app.command("handoff-create")
+def session_handoff_create_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Project ID to snapshot."),
+    summary: str = typer.Argument(..., help="Summary of current state."),
+    source: str = typer.Option("raa", "--source", "-s", help="Source harness name."),
+    target: str = typer.Option("any", "--target", "-t", help="Target harness name."),
+    next_step: list[str] = typer.Option([], "--next", "-n", help="Next step(s)."),
+) -> None:
+    """Create a SHA-256 verified cross-harness session handoff bundle."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "session_handoff_create",
+            {
+                "project_id": project_id,
+                "source_harness": source,
+                "target_harness": target,
+                "summary": summary,
+                "next_steps": next_step,
+            },
+        )
+    )
+    _emit(state, payload, title="Session Handoff Created")
+
+
+@session_app.command("handoff-get")
+def session_handoff_get_cmd(
+    ctx: typer.Context,
+    project_id: str = typer.Argument(..., help="Project ID."),
+    handoff_id: str | None = typer.Option(None, "--id", help="Optional specific handoff ID."),
+) -> None:
+    """Retrieve the latest or specified cross-harness session handoff bundle."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "session_handoff_get",
+            {"project_id": project_id, "handoff_id": handoff_id},
+        )
+    )
+    _emit(state, payload, title="Session Handoff Bundle")
+
+
+@approval_app.command("request")
+def approval_request_cmd(
+    ctx: typer.Context,
+    action_name: str = typer.Argument(..., help="Sensitive action identifier."),
+    target: str = typer.Argument(..., help="Target APK, device, or file."),
+    preview: str = typer.Option(..., "--preview", "-p", help="Action preview (redacted)."),
+    risk: str = typer.Option("high", "--risk", "-r", help="low|medium|high|critical."),
+) -> None:
+    """Create a pending approval request for a high-risk operation."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "action_approval_request",
+            {
+                "action_name": action_name,
+                "target": target,
+                "payload_preview": preview,
+                "risk_level": risk,
+            },
+        )
+    )
+    _emit(state, payload, title="Action Approval Requested")
+
+
+@approval_app.command("decide")
+def approval_decide_cmd(
+    ctx: typer.Context,
+    approval_id: str = typer.Argument(..., help="Pending approval request ID."),
+    decision: str = typer.Argument(..., help="approve|reject|status"),
+    reason: str = typer.Option("", "--reason", help="Optional decision note."),
+) -> None:
+    """Approve, reject, or inspect status of a high-risk action approval."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "action_approval_decide",
+            {"approval_id": approval_id, "decision": decision, "reason": reason},
+        )
+    )
+    _emit(state, payload, title="Action Approval Decision")
 
 
 if __name__ == "__main__":  # pragma: no cover

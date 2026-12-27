@@ -247,6 +247,51 @@ class SecurityService:
         aid, apk_path = self._resolve_apk_path(project_id, artifact_id)
         vulns = scan_vulnerabilities(apk_path, artifact_id=aid, min_severity=min_severity)
 
+        from typing import cast
+
+        from raa.domain.security import SeverityLevel
+        from raa.services.security.osv_intel import (
+            _OFFLINE_SDK_ADVISORIES,
+            _parse_version_tuple,
+            extract_maven_coordinates_from_apk,
+        )
+
+        seen_pairs = {(v.vuln_id, v.package_name) for v in vulns}
+        try:
+            coords = extract_maven_coordinates_from_apk(apk_path)
+        except Exception:
+            coords = []
+        for item in coords:
+            key = f"{item['group']}:{item['artifact']}"
+            adv = _OFFLINE_SDK_ADVISORIES.get(key)
+            if adv is None:
+                continue
+            if _parse_version_tuple(item["version"]) < _parse_version_tuple(
+                adv["max_vulnerable_prefix"][1]
+            ):
+                cve_id = str(adv["cve"])
+                if (cve_id, key) in seen_pairs:
+                    continue
+                seen_pairs.add((cve_id, key))
+                sev_raw = str(adv["severity"]).lower()
+                sev_val: SeverityLevel = cast(
+                    SeverityLevel,
+                    sev_raw
+                    if sev_raw in {"info", "low", "medium", "high", "critical"}
+                    else "medium",
+                )
+                vulns.append(
+                    VulnerabilityFinding(
+                        vuln_id=cve_id,
+                        package_name=key,
+                        installed_version=item["version"],
+                        fixed_version=str(adv["max_vulnerable_prefix"][1]),
+                        severity=sev_val,
+                        cvss_score=float(adv["cvss"]),
+                        summary=str(adv["summary"]),
+                    )
+                )
+
         for v in vulns:
             self.evidence.add(
                 project_id=project_id,

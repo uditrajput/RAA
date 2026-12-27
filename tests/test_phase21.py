@@ -59,14 +59,14 @@ def test_v4_version() -> None:
 
 
 def test_v4_tool_count_constant() -> None:
-    assert PLANNED_TOOL_COUNT == 410
+    assert PLANNED_TOOL_COUNT == 392
 
 
 def test_v4_runtime_info(runtime: Runtime) -> None:
     info = runtime.info()
     assert info["version"] == "4.0.1"
-    assert info["implemented_tools"] == 410
-    assert info["planned_tools"] == 410
+    assert info["implemented_tools"] == 392
+    assert info["planned_tools"] == 392
 
 
 # --- 2. ToolManagerService Unit Tests ---
@@ -95,7 +95,9 @@ def test_tm_verify_installed(temp_workspace: Path) -> None:
     tm = ToolManagerService(temp_workspace)
     tm.download_tool("apktool")
     res = tm.verify_tool("apktool")
-    assert res["verified"] is True
+    assert res["is_stub"] is True
+    assert res["execution_state"] == "stub_only"
+    assert res["verified"] is False
 
 
 def test_tm_verify_missing(temp_workspace: Path) -> None:
@@ -522,11 +524,12 @@ def test_mcp_mesh_default_connectors(temp_workspace: Path) -> None:
 def test_mcp_mesh_list_catalog(temp_workspace: Path) -> None:
     m = McpMeshService(temp_workspace)
     catalog = m.list_catalog()
-    assert len(catalog) >= 10
+    assert len(catalog) >= 9
     names = {item["name"] for item in catalog}
     assert "github" in names
     assert "playwright" in names
-    assert "postman" in names
+    assert "postman" not in names
+    assert "xerj" not in names
     assert "nuclei" not in names
 
 

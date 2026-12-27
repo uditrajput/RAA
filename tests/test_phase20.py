@@ -256,29 +256,6 @@ async def test_tool_computer_use_gui_execute(runtime: Runtime) -> None:
 
 
 @pytest.mark.asyncio
-async def test_tool_frontier_mode_switch(runtime: Runtime) -> None:
-    res = await runtime.invoke(
-        "frontier_mode_switch",
-        {"desired_mode": "swarm_deep", "reason": "Deep vulnerability analysis required"},
-    )
-    assert res.data["active_mode"] == "swarm_deep"
-
-
-@pytest.mark.asyncio
-async def test_tool_mausbot_gatekeeper_prompt(runtime: Runtime) -> None:
-    res = await runtime.invoke(
-        "mausbot_gatekeeper_prompt",
-        {
-            "operation_name": "binary_patch_injection",
-            "payload_preview": "NOP out function sub_128A",
-        },
-        profile="admin",
-    )
-    assert res.data["operation_name"] == "binary_patch_injection"
-    assert "NOP out function" in res.data["diff_preview"]
-
-
-@pytest.mark.asyncio
 async def test_tool_exploit_chain_verify(runtime: Runtime) -> None:
     res = await runtime.invoke(
         "exploit_chain_verify",
@@ -292,16 +269,6 @@ async def test_tool_exploit_chain_verify(runtime: Runtime) -> None:
 
 
 @pytest.mark.asyncio
-async def test_tool_skillnet_benchmark_eval(runtime: Runtime) -> None:
-    res = await runtime.invoke(
-        "skillnet_benchmark_eval",
-        {"benchmark_suite": "full_reverse_gym"},
-        profile="admin",
-    )
-    assert res.data["accuracy_percentage"] >= 90.0
-
-
-@pytest.mark.asyncio
 async def test_tool_skillpack_bundle_manage(runtime: Runtime) -> None:
     res = await runtime.invoke(
         "skillpack_bundle_manage",
@@ -309,28 +276,6 @@ async def test_tool_skillpack_bundle_manage(runtime: Runtime) -> None:
         profile="admin",
     )
     assert res.data["status"] == "success"
-
-
-@pytest.mark.asyncio
-async def test_tool_audit_tamper_seal_v3(runtime: Runtime) -> None:
-    res = await runtime.invoke(
-        "audit_tamper_seal_v3",
-        {"report_content": "Final Audit Report for Banking App"},
-        profile="admin",
-    )
-    assert len(res.data["sha256_seal"]) == 64
-    assert res.data["verified_tool_count"] == 322
-
-
-@pytest.mark.asyncio
-async def test_tool_v3_full_system_benchmark(runtime: Runtime) -> None:
-    res = await runtime.invoke(
-        "v3_full_system_benchmark",
-        {"target_environment": "production"},
-        profile="admin",
-    )
-    assert res.data["total_registered_tools"] == 322
-    assert res.data["production_gate_passed"] is True
 
 
 # --- CLI Command Invocation Tests ---
@@ -393,46 +338,6 @@ def test_cli_offensive_computer_use(temp_workspace: Path) -> None:
     assert "ghidra" in result.output
 
 
-def test_cli_offensive_frontier_mode(temp_workspace: Path) -> None:
-    result = runner.invoke(
-        app,
-        [
-            "--workspace",
-            str(temp_workspace),
-            "--json",
-            "offensive",
-            "frontier-mode",
-            "--mode",
-            "swarm_deep",
-            "--reason",
-            "Autonomous pentest coordination",
-        ],
-    )
-    assert result.exit_code == 0
-    assert "swarm_deep" in result.output
-
-
-def test_cli_offensive_gatekeeper_prompt(temp_workspace: Path) -> None:
-    result = runner.invoke(
-        app,
-        [
-            "--workspace",
-            str(temp_workspace),
-            "--profile",
-            "admin",
-            "--json",
-            "offensive",
-            "gatekeeper-prompt",
-            "--operation",
-            "firmware_memory_dump",
-            "--preview",
-            "Dump region 0x80000000 to 0x8FFFFFFF",
-        ],
-    )
-    assert result.exit_code == 0
-    assert "firmware_memory_dump" in result.output
-
-
 def test_cli_offensive_exploit_verify(temp_workspace: Path) -> None:
     result = runner.invoke(
         app,
@@ -454,25 +359,6 @@ def test_cli_offensive_exploit_verify(temp_workspace: Path) -> None:
     assert "safe_poc_validated" in result.output
 
 
-def test_cli_offensive_skillnet_eval(temp_workspace: Path) -> None:
-    result = runner.invoke(
-        app,
-        [
-            "--workspace",
-            str(temp_workspace),
-            "--profile",
-            "admin",
-            "--json",
-            "offensive",
-            "skillnet-eval",
-            "--suite",
-            "full_reverse_gym",
-        ],
-    )
-    assert result.exit_code == 0
-    assert "accuracy_percentage" in result.output
-
-
 def test_cli_offensive_skillpack(temp_workspace: Path) -> None:
     result = runner.invoke(
         app,
@@ -492,42 +378,3 @@ def test_cli_offensive_skillpack(temp_workspace: Path) -> None:
     )
     assert result.exit_code == 0
     assert "forensics_bundle" in result.output
-
-
-def test_cli_offensive_tamper_seal(temp_workspace: Path) -> None:
-    result = runner.invoke(
-        app,
-        [
-            "--workspace",
-            str(temp_workspace),
-            "--profile",
-            "admin",
-            "--json",
-            "offensive",
-            "tamper-seal",
-            "--report",
-            "# Final Security Report\nAll clear",
-        ],
-    )
-    assert result.exit_code == 0
-    assert "sha256_seal" in result.output
-
-
-def test_cli_offensive_benchmark_v3(temp_workspace: Path) -> None:
-    result = runner.invoke(
-        app,
-        [
-            "--workspace",
-            str(temp_workspace),
-            "--profile",
-            "admin",
-            "--json",
-            "offensive",
-            "benchmark-v3",
-            "--env",
-            "production",
-        ],
-    )
-    assert result.exit_code == 0
-    assert "production_gate_passed" in result.output
-    assert "322" in result.output

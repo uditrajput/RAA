@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
 from typing import Any, Literal
 
 
@@ -15,6 +17,7 @@ class SmartOrchestratorService:
         mode: Literal["auto", "single", "combined"] = "auto",
         target_path: str | None = None,
         runtime: Any | None = None,
+        isolated_tasks: bool = False,
     ) -> dict[str, Any]:
         low = goal.lower()
         ext = target_path.lower().rsplit(".", 1)[-1] if target_path and "." in target_path else ""
@@ -138,7 +141,7 @@ class SmartOrchestratorService:
                 ):
                     matched_skills.append(name)
 
-        return {
+        plan: dict[str, Any] = {
             "goal": goal,
             "mode": "single" if len(steps) == 1 else "combined",
             "step_count": len(steps),
@@ -147,4 +150,130 @@ class SmartOrchestratorService:
             "agent_roles": ["triage-agent", "ui-architect", "api-auditor"]
             if len(steps) > 2
             else ["solo-agent"],
+        }
+        if isolated_tasks:
+            plan["isolated_tasks"] = [
+                {
+                    "task_id": f"task_{idx}",
+                    "kind": step["kind"],
+                    "target": step.get("name") or step.get("tool", ""),
+                    "objective": step.get("reason", ""),
+                    "fresh_context_required": True,
+                    "parallel_group": "parallel_read"
+                    if step["kind"] == "tool"
+                    and step.get("name")
+                    in {
+                        "source_hybrid_search",
+                        "api_backend_recon",
+                        "sec_leaked_email_intel",
+                        "capabilities_get",
+                        "ui_tree_screenshot_fuse",
+                    }
+                    else f"serial_{idx}",
+                    "acceptance_gate": "Require observed evidence record before promoting finding.",
+                    "stop_on_error": step.get("name") in {"artifact_ingest", "analysis_start"},
+                }
+                for idx, step in enumerate(steps, start=1)
+            ]
+            plan["reviewer_gate"] = {
+                "stage": "independent_review",
+                "completion_gate_tool": "workflow_completion_gate_verify",
+                "adversarial_review_tool": "audit_goldfish_adversarial_review",
+                "requires_observed_evidence": True,
+                "description": (
+                    "Route all parallel worker outputs through completion-gate proof verification "
+                    "and two-stage adversarial review before reporting final findings."
+                ),
+            }
+        return plan
+
+    async def run_parallel_read_only_tasks(
+        self,
+        *,
+        runtime: Any,
+        tasks: list[dict[str, Any]],
+        profile: str = "full",
+        max_concurrency: int = 4,
+    ) -> dict[str, Any]:
+        """Execute independent read-only MCP tools concurrently with strict error isolation.
+
+        Rejects mutating (non-read-only) tools to preserve safety guarantees.
+        """
+        concurrency = max(1, min(8, max_concurrency))
+        semaphore = asyncio.Semaphore(concurrency)
+        started = time.monotonic()
+
+        async def _run_one(idx: int, task: dict[str, Any]) -> dict[str, Any]:
+            tool_name = str(task.get("tool") or "").strip()
+            arguments = task.get("arguments")
+            if not isinstance(arguments, dict):
+                arguments = {}
+            label = str(task.get("label") or tool_name or f"task_{idx}")
+
+            if not tool_name:
+                return {
+                    "label": label,
+                    "tool": tool_name,
+                    "ok": False,
+                    "error": "Missing tool name.",
+                    "elapsed_seconds": 0.0,
+                }
+
+            spec = runtime.registry.get(tool_name)
+            if spec is None:
+                return {
+                    "label": label,
+                    "tool": tool_name,
+                    "ok": False,
+                    "error": f"Unknown tool: {tool_name}",
+                    "elapsed_seconds": 0.0,
+                }
+            is_read_only = bool(getattr(spec.annotations, "read_only", False))
+            if not is_read_only:
+                return {
+                    "label": label,
+                    "tool": tool_name,
+                    "ok": False,
+                    "error": (
+                        f"Refused non-read-only tool '{tool_name}' in parallel triage dispatcher."
+                    ),
+                    "elapsed_seconds": 0.0,
+                }
+
+            async with semaphore:
+                t0 = time.monotonic()
+                try:
+                    env = await runtime.invoke(
+                        tool_name,
+                        arguments,
+                        profile=profile,
+                        surface="orchestrator",
+                    )
+                    return {
+                        "label": label,
+                        "tool": tool_name,
+                        "ok": True,
+                        "data": env.data,
+                        "warnings": list(env.warnings),
+                        "elapsed_seconds": round(time.monotonic() - t0, 4),
+                    }
+                except Exception as exc:
+                    return {
+                        "label": label,
+                        "tool": tool_name,
+                        "ok": False,
+                        "error": f"{type(exc).__name__}: {exc}",
+                        "elapsed_seconds": round(time.monotonic() - t0, 4),
+                    }
+
+        results = await asyncio.gather(*(_run_one(i, t) for i, t in enumerate(tasks, start=1)))
+        succeeded = sum(1 for r in results if r["ok"])
+        failed = len(results) - succeeded
+        return {
+            "total_tasks": len(results),
+            "succeeded": succeeded,
+            "failed": failed,
+            "max_concurrency": concurrency,
+            "elapsed_seconds": round(time.monotonic() - started, 4),
+            "results": list(results),
         }

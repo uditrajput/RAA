@@ -533,6 +533,49 @@ class ChannelGatewayService:
                 "message": f"Sender {sender_id} is not authorized.",
             }
 
+        approval_match = re.match(
+            r"^\s*(approve|reject)\s+(apr_[a-zA-Z0-9_-]+)(?:\s+(.*))?$",
+            clean_text,
+            flags=re.IGNORECASE,
+        )
+        if approval_match and runtime is not None:
+            from raa.errors import RAAError
+            from raa.services.action_approval import ActionApprovalService
+
+            action_word = approval_match.group(1).lower()
+            apr_id = approval_match.group(2)
+            reason = (approval_match.group(3) or "").strip()
+            svc = ActionApprovalService(runtime.workspace.root / "approvals.db")
+            try:
+                decided = svc.decide_approval(
+                    approval_id=apr_id,
+                    decision=action_word,
+                    decided_by=f"{ch}:{sender_id}",
+                    reason=reason,
+                )
+                reply_text = (
+                    f"Approval {apr_id} marked '{decided['status']}' "
+                    f"for {decided['action_name']} ({decided['target']})."
+                )
+                if auto_reply:
+                    self.dispatch_message(ch, sender_id, reply_text)
+                return {
+                    "accepted": True,
+                    "intent": "action_approval_decision",
+                    "approval": decided,
+                    "reply": reply_text,
+                }
+            except RAAError as exc:
+                err_reply = f"Could not update approval {apr_id}: {exc.message}"
+                if auto_reply:
+                    self.dispatch_message(ch, sender_id, err_reply)
+                return {
+                    "accepted": False,
+                    "intent": "action_approval_decision",
+                    "error": exc.code,
+                    "reply": err_reply,
+                }
+
         low = clean_text.lower()
         is_cadence_cmd = "cadence" in low
         is_tools_query = any(
