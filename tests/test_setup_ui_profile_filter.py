@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from raa.api import setup_ui as setup_ui_mod
 from raa.api.setup_ui import (
     SETUP_HTML,
     ProfileUpdateBody,
@@ -50,7 +51,6 @@ def test_setup_html_profile_dropdown_visibility_and_filters() -> None:
 
 
 def test_setup_profile_endpoints_roundtrip(tmp_path: Path, monkeypatch) -> None:
-    import raa.api.setup_ui as setup_ui_mod
 
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
@@ -105,7 +105,6 @@ def test_lan_discovery_resolves_mdns_and_ssdp_names() -> None:
 
 
 def test_wifi_device_label_clear_removes_duplicate_name(tmp_path: Path, monkeypatch) -> None:
-    import raa.api.setup_ui as setup_ui_mod
 
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
@@ -130,7 +129,6 @@ def test_wifi_device_label_clear_removes_duplicate_name(tmp_path: Path, monkeypa
 
 
 def test_wifi_qr_pair_start_generates_adb_payload() -> None:
-    import raa.api.setup_ui as setup_ui_mod
 
     dummy_request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(runtime=None)))
     res = asyncio.run(setup_ui_mod.start_wifi_qr_pair(dummy_request, {"ip": "192.168.1.12"}))
@@ -142,8 +140,6 @@ def test_wifi_qr_pair_start_generates_adb_payload() -> None:
 @pytest.mark.skipif(os.name != "nt", reason="Requires Windows _send_arp_windows ARP path")
 def test_wifi_qr_pair_poll_captures_metadata_and_updates_card(tmp_path: Path, monkeypatch) -> None:
     import subprocess
-
-    import raa.api.setup_ui as setup_ui_mod
 
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
@@ -211,8 +207,6 @@ def test_wifi_qr_pair_poll_captures_metadata_and_updates_card(tmp_path: Path, mo
 def test_wifi_qr_pair_poll_waits_for_delayed_mdns_connect(tmp_path: Path, monkeypatch) -> None:
     import subprocess
 
-    import raa.api.setup_ui as setup_ui_mod
-
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(setup_ui_mod, "CONFIG_DIR", cfg_dir)
@@ -259,8 +253,6 @@ def test_wifi_qr_pair_poll_waits_for_delayed_mdns_connect(tmp_path: Path, monkey
 
 def test_list_wifi_devices_marks_mdns_tls_adb_device_connected(tmp_path: Path, monkeypatch) -> None:
     import subprocess
-
-    import raa.api.setup_ui as setup_ui_mod
 
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
@@ -313,8 +305,6 @@ def test_list_wifi_devices_marks_mdns_tls_adb_device_connected(tmp_path: Path, m
 def test_connect_wifi_device_auto_switches_to_live_mdns_port(tmp_path: Path, monkeypatch) -> None:
     import subprocess
 
-    import raa.api.setup_ui as setup_ui_mod
-
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(setup_ui_mod, "CONFIG_DIR", cfg_dir)
@@ -355,8 +345,6 @@ def test_connect_wifi_device_auto_switches_to_live_mdns_port(tmp_path: Path, mon
 def test_disconnect_wifi_device_resolves_mdns_tls_serial(monkeypatch) -> None:
     import subprocess
 
-    import raa.api.setup_ui as setup_ui_mod
-
     monkeypatch.setattr(setup_ui_mod, "_resolve_adb_executable", lambda _req: "adb")
 
     def fake_run(cmd, **_kwargs):
@@ -396,8 +384,6 @@ def test_wifi_qr_pair_poll_does_not_hijack_other_device_mdns_serial(
     tmp_path: Path, monkeypatch
 ) -> None:
     import subprocess
-
-    import raa.api.setup_ui as setup_ui_mod
 
     cfg_dir = tmp_path / "config"
     cfg_dir.mkdir(parents=True, exist_ok=True)
@@ -448,7 +434,6 @@ def test_wifi_qr_pair_poll_does_not_hijack_other_device_mdns_serial(
 
 
 def test_setup_tools_open_path_resolves_missing_tool_dir(tmp_path: Path, monkeypatch) -> None:
-    import raa.api.setup_ui as setup_ui_mod
 
     tools_dir = tmp_path / "tools"
     opened: list[str] = []
@@ -475,7 +460,6 @@ def test_setup_tools_open_path_resolves_missing_tool_dir(tmp_path: Path, monkeyp
 
 
 def test_posix_subnet_sweep_parses_arp_output(monkeypatch) -> None:
-    import raa.api.setup_ui as setup_ui_mod
 
     monkeypatch.setattr(setup_ui_mod.os, "name", "posix")
     monkeypatch.setattr(setup_ui_mod, "_probe_host_live", lambda ip: ip == "192.168.1.42")
