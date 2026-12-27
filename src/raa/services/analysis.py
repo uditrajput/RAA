@@ -174,7 +174,10 @@ class AnalysisService:
             storage = discover_storage(manifest, dex_index)
             crosscheck_findings, crosscheck_limits = cross_check_inventory(manifest, dex_index)
             inspection.frameworks = detect_frameworks(
-                inspection.names, manifest=manifest, dex_index=dex_index
+                inspection.names,
+                manifest=manifest,
+                dex_index=dex_index,
+                archive_path=path,
             )
 
             current = self.jobs.get(job_id)
