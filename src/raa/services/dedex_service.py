@@ -7,10 +7,13 @@ or subcommands) when only the CLI is present on ``PATH``.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
+import re
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -37,6 +40,72 @@ def _normalize_class_query(class_name: str) -> str:
     if cleaned.startswith("L") and cleaned.endswith(";"):
         return cleaned
     return cleaned.replace(".", "/")
+
+
+_CUSTOM_SAAS_URL_RE = re.compile(
+    r"https://[a-z0-9-]{3,63}\.(?:supabase\.co|firebaseio\.com|stripe\.com|paddle\.com|lemonsqueezy\.com|gumroad\.com)(?:/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]*)?",
+    re.IGNORECASE,
+)
+_CUSTOM_CHECKOUT_URL_RE = re.compile(
+    r"https://[A-Za-z0-9.-]+/(?:buy|purchase|checkout|subscribe|upgrade|pricing|license|activate)(?:[/?#][A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]*)?",
+    re.IGNORECASE,
+)
+_TRIAL_LIMIT_RE = re.compile(
+    r"\b(?:trial[_\s-]?(?:limit|days|expired|count|left)|move[_\s-]?limit|free[_\s-]?(?:tier|trial|limit)|max[_\s-]?free|unlock[_\s-]?pro|is[_\s-]?(?:pro|premium|licensed))\b",
+    re.IGNORECASE,
+)
+_REGION_LOCK_RE = re.compile(
+    r"\b(?:country[_\s-]?lock|region[_\s-]?lock|geo[_\s-]?block|unsupported[_\s-]?country|not[_\s-]?available[_\s-]?in[_\s-]?your[_\s-]?country)\b",
+    re.IGNORECASE,
+)
+
+
+def _scan_custom_billing_signals(path: Path) -> dict[str, Any]:
+    """Scan APK DEX bytes for custom non-Play-Billing paywall, licensing & SaaS URLs."""
+    saas_urls: list[str] = []
+    checkout_urls: list[str] = []
+    trial_markers: list[str] = []
+    region_markers: list[str] = []
+    seen_saas: set[str] = set()
+    seen_checkout: set[str] = set()
+    seen_trial: set[str] = set()
+    seen_region: set[str] = set()
+
+    if path.is_file():
+        with contextlib.suppress(zipfile.BadZipFile, OSError), zipfile.ZipFile(path, "r") as zf:
+            for name in zf.namelist():
+                if not name.endswith(".dex"):
+                    continue
+                with contextlib.suppress(OSError, KeyError):
+                    text = zf.read(name).decode("latin1", errors="replace")
+                    for m in _CUSTOM_SAAS_URL_RE.finditer(text):
+                        u = m.group(0)[:180]
+                        if u not in seen_saas and len(seen_saas) < 20:
+                            seen_saas.add(u)
+                            saas_urls.append(u)
+                    for m in _CUSTOM_CHECKOUT_URL_RE.finditer(text):
+                        u = m.group(0)[:180]
+                        if u not in seen_checkout and len(seen_checkout) < 20:
+                            seen_checkout.add(u)
+                            checkout_urls.append(u)
+                    for m in _TRIAL_LIMIT_RE.finditer(text):
+                        tok = m.group(0).lower()
+                        if tok not in seen_trial and len(seen_trial) < 25:
+                            seen_trial.add(tok)
+                            trial_markers.append(tok)
+                    for m in _REGION_LOCK_RE.finditer(text):
+                        tok = m.group(0).lower()
+                        if tok not in seen_region and len(seen_region) < 15:
+                            seen_region.add(tok)
+                            region_markers.append(tok)
+
+    has_signals = bool(saas_urls or checkout_urls or trial_markers or region_markers)
+    return {
+        "has_custom_signals": has_signals,
+        "saas_or_purchase_urls": saas_urls + checkout_urls,
+        "trial_and_entitlement_markers": trial_markers,
+        "region_lock_markers": region_markers,
+    }
 
 
 class DeDexService:
@@ -342,12 +411,19 @@ class DeDexService:
         artifact_id: str | None = None,
     ) -> tuple[dict[str, Any], list[str]]:
         data = self._call_mcp_tool("dedex_analyze_billing", {"path": str(path)})
+        custom_signals = _scan_custom_billing_signals(path)
+        if custom_signals["has_custom_signals"]:
+            data["custom_monetization_signals"] = custom_signals
         ev_ids = self._record_evidence(
             project_id=project_id,
             artifact_id=artifact_id,
             kind="dedex.billing_audit",
             summary="DeDex billing and entitlement audit",
-            payload={"symbol_count": len(data.get("symbols", []))},
+            payload={
+                "symbol_count": len(data.get("symbols", [])),
+                "has_custom_signals": custom_signals["has_custom_signals"],
+                "saas_url_count": len(custom_signals["saas_or_purchase_urls"]),
+            },
             source_tool="dedex_analyze_billing",
             authority=Authority.CONTROLLED_REPLAY,
         )
