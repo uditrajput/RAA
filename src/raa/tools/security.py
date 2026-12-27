@@ -320,30 +320,6 @@ class SecLeakedEmailIntelInput(ToolInput):
     )
 
 
-class SecApkleaksSecretScanInput(ToolInput):
-    """Parameters for APKLeaks automated cloud credential harvesting."""
-
-    project_id: str | None = Field(default=None, description="Optional target project ID.")
-    artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
-    apk_path: str | None = Field(default=None, description="Optional filesystem path to APK.")
-    content_strings: list[str] | None = Field(
-        default=None, description="Optional strings to evaluate."
-    )
-    min_entropy: float = Field(
-        default=2.5, ge=0.0, le=8.0, description="Minimum Shannon entropy threshold."
-    )
-
-
-class SecSensitiveApiTaintTraceInput(ToolInput):
-    """Parameters for sensitive API call-graph and privacy taint flow tracing."""
-
-    project_id: str | None = Field(default=None, description="Optional target project ID.")
-    artifact_id: str | None = Field(default=None, description="Optional target artifact ID.")
-    enforce_strict_gdpr: bool = Field(
-        default=True, description="Strictly flag unconsented third-party data transmission."
-    )
-
-
 class SecMastgProcedureRunInput(ToolInput):
     """Parameters for automated OWASP MASTG verification test runner."""
 
@@ -751,32 +727,6 @@ async def _sec_leaked_email_intel(ctx: ToolContext, args: SecLeakedEmailIntelInp
     res = await check_leaked_email_intel_async(emails=args.emails, mode="holehe")
     warnings = res.pop("warnings", []) if isinstance(res.get("warnings"), list) else []
     return ToolOutcome(data=res, warnings=warnings)
-
-
-async def _sec_apkleaks_secret_scan(
-    ctx: ToolContext, args: SecApkleaksSecretScanInput
-) -> ToolOutcome:
-    apk_file = args.apk_path
-    if not apk_file and args.project_id and args.artifact_id:
-        art = ctx.runtime.artifacts.get_or_raise(args.project_id, args.artifact_id)
-        apk_file = str(ctx.runtime.artifacts.path_for(art))
-    res = ctx.runtime.security.scan_apkleaks(
-        apk_path=apk_file,
-        content_strings=args.content_strings,
-        min_entropy=args.min_entropy,
-    )
-    return ToolOutcome(data=res)
-
-
-async def _sec_sensitive_api_taint_trace(
-    ctx: ToolContext, args: SecSensitiveApiTaintTraceInput
-) -> ToolOutcome:
-    res = ctx.runtime.security.trace_privacy_taint(
-        project_id=args.project_id,
-        artifact_id=args.artifact_id,
-        enforce_strict_gdpr=args.enforce_strict_gdpr,
-    )
-    return ToolOutcome(data=res)
 
 
 async def _sec_mastg_procedure_run(
@@ -1239,38 +1189,6 @@ def register(registry: CapabilityRegistry) -> None:
             handler=_sec_leaked_email_intel,
             input_model=SecLeakedEmailIntelInput,
             profiles=CORE,
-            scopes=frozenset(),
-            read_only=True,
-            idempotent=True,
-        )
-    )
-    registry.register(
-        _sec_spec(
-            name="sec_apkleaks_secret_scan",
-            title="APKLeaks Automated Cloud Credential Harvester",
-            description=(
-                "Mine Dalvik bytecode and assets for cloud credentials, API tokens, and "
-                "secret URIs using Shannon entropy filtering and false-positive suppression."
-            ),
-            handler=_sec_apkleaks_secret_scan,
-            input_model=SecApkleaksSecretScanInput,
-            profiles=frozenset({"core", "dynamic", "full"}),
-            scopes=frozenset(),
-            read_only=True,
-            idempotent=True,
-        )
-    )
-    registry.register(
-        _sec_spec(
-            name="sec_sensitive_api_taint_trace",
-            title="Sensitive API Call-Graph & Privacy Taint Flow Tracer",
-            description=(
-                "Trace sensitive Android framework privacy APIs (IMEI, GPS, Contacts, Camera) "
-                "to network/log sinks to audit GDPR and Play Store privacy policy compliance."
-            ),
-            handler=_sec_sensitive_api_taint_trace,
-            input_model=SecSensitiveApiTaintTraceInput,
-            profiles=frozenset({"core", "dynamic", "full"}),
             scopes=frozenset(),
             read_only=True,
             idempotent=True,

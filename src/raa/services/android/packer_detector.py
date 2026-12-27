@@ -67,6 +67,117 @@ _PACKER_RULES: list[dict[str, Any]] = [
         "assets": ("dexguard",),
         "classes": (),
     },
+    {
+        "name": "Ijiami",
+        "category": "packer",
+        "libs": ("libexec.so", "libexecmain.so", "libijmDataEncryption.so"),
+        "assets": ("ijiami.dat", "ijiami.ajm", "signed.bin", "af.bin"),
+        "classes": ("s.h.e.l.l.S",),
+    },
+    {
+        "name": "Naga / Nagapt",
+        "category": "packer",
+        "libs": ("libchaosvmp.so", "libddog.so", "libfdog.so", "libedog.so"),
+        "assets": ("libchaosvmp.so",),
+        "classes": (),
+    },
+    {
+        "name": "ApkProtect",
+        "category": "packer",
+        "libs": ("libAPKProtect.so",),
+        "assets": ("libAPKProtect.so",),
+        "classes": (),
+    },
+    {
+        "name": "NP Manager",
+        "category": "protector",
+        "libs": ("libnp.so", "libnphook.so", "libnpdcc.so"),
+        "assets": ("npmanager",),
+        "classes": ("np.manager.",),
+    },
+    {
+        "name": "Tencent MTP / AntiCheatExpert",
+        "category": "protector",
+        "libs": ("libtersafe.so", "libtersafe2.so", "libanogs.so"),
+        "assets": (),
+        "classes": (),
+    },
+    {
+        "name": "AppSealing / INKA",
+        "category": "protector",
+        "libs": ("libAppSealing.so", "libcovault-appsec.so"),
+        "assets": ("appsealing", "covault"),
+        "classes": (),
+    },
+    {
+        "name": "Arxan / Digital.ai",
+        "category": "protector",
+        "libs": ("libarxan.so",),
+        "assets": ("arxan",),
+        "classes": (),
+    },
+    {
+        "name": "Promon SHIELD",
+        "category": "protector",
+        "libs": ("libpromon.so", "libshield.so"),
+        "assets": ("promon",),
+        "classes": (),
+    },
+    {
+        "name": "DexProtector",
+        "category": "protector",
+        "libs": ("libdexprotector.so",),
+        "assets": ("dp.mp3", "dp.arm-v7.so.dat", "dp.arm64-v8a.so.dat"),
+        "classes": ("com.licel.dexprotector",),
+    },
+    {
+        "name": "SecNeo Mini / Bangcle v2",
+        "category": "packer",
+        "libs": ("libDexHelper-x86.so", "libnesec.so", "libyidun.so"),
+        "assets": ("nesec.cfg", "yidun"),
+        "classes": ("com.netease.nis.wrapper.MyApplication",),
+    },
+    {
+        "name": "Yidun / NetEase",
+        "category": "packer",
+        "libs": ("libnh.so", "libneprotect.so"),
+        "assets": ("neprotect",),
+        "classes": (),
+    },
+    {
+        "name": "Kiro / Kira Protect",
+        "category": "packer",
+        "libs": ("libkiraprotect.so", "libprotect.so"),
+        "assets": (),
+        "classes": (),
+    },
+]
+
+# Known obfuscator bytecode string markers (DEX)
+_OBFUSCATOR_DEX_SIGNATURES: list[tuple[str, bytes, str]] = [
+    ("ProGuard / R8 Renaming", b"La/a;", "Single-letter class hierarchy (La/a;)"),
+    ("Allatori Obfuscator", b"ALLATORIxDEMO", "Allatori string decryption marker"),
+    ("DashO Obfuscator", b"preemptive.dasho", "PreEmptive DashO runtime marker"),
+    ("StringFog", b"StringFog", "StringFog string encryption helper"),
+    ("Obfuscator-LLVM (String)", b"ollvm", "OLLVM obfuscation marker"),
+    ("Zelix KlassMaster", b"ZKM", "Zelix KlassMaster obfuscation marker"),
+    ("DexGuard String Decrypt", b"o.dexguard", "DexGuard package marker"),
+]
+
+# Known compiler / runtime DEX markers (ordered for accuracy, avoids raw 'd8'/'dx' false hits)
+_COMPILER_DEX_SIGNATURES: list[tuple[str, bytes, str]] = [
+    ("Android R8 Compiler", b"~~R8{", "R8 compilation metadata marker"),
+    ("Android D8 Compiler", b"~~D8{", "D8 compilation metadata marker"),
+    ("Kotlin Compiler", b"Lkotlin/Metadata;", "Kotlin metadata annotation"),
+    ("Flutter Dart AOT", b"io/flutter/embedding", "Flutter embedding classes"),
+    ("React Native / Hermes", b"com/facebook/react/bridge", "React Native bridge classes"),
+    ("Unity IL2CPP", b"com/unity3d/player/UnityPlayer", "UnityPlayer runtime classes"),
+    ("Xamarin / .NET MAUI", b"mono/MonoRuntimeProvider", "Mono runtime provider classes"),
+    (
+        "Legacy Android DX Compiler",
+        b"Ldalvik/annotation/SourceDebugExtension;",
+        "DX/dexdebug marker",
+    ),
 ]
 
 # Anti-analysis string indicators
@@ -204,9 +315,12 @@ def detect_packers_and_protectors(
                     else:
                         protectors.append(finding)
 
-            # 2. Inspect classes.dex for compiler signatures & obfuscation patterns
+            # 2. Inspect classes.dex for compiler, obfuscator, packer-class & anti-analysis markers
             dex_names = [n for n in file_names if n.endswith(".dex")]
             max_entropy = 0.0
+            seen_compilers: set[str] = set()
+            seen_obfuscators: set[str] = set()
+            seen_packer_names: set[str] = {p.name for p in packers} | {p.name for p in protectors}
 
             for dex_name in dex_names:
                 with contextlib.suppress(Exception):
@@ -215,25 +329,53 @@ def detect_packers_and_protectors(
                     if e > max_entropy:
                         max_entropy = e
 
-                    # Search for compiler tags in strings section
-                    if b"D8" in data or b"d8" in data:
-                        compilers.append(
-                            PackerFinding(
-                                category="compiler",
-                                name="Android D8 / R8 Compiler",
-                                confidence="high",
-                                indicators=[f"D8 tag in {dex_name}"],
+                    # Packer/protector stub class matching in DEX bytes
+                    for rule in _PACKER_RULES:
+                        if rule["name"] in seen_packer_names:
+                            continue
+                        cls_hits = [
+                            f"Stub class match in {dex_name}: {cls}"
+                            for cls in rule.get("classes", ())
+                            if cls.replace(".", "/").encode("utf-8") in data
+                        ]
+                        if cls_hits:
+                            seen_packer_names.add(rule["name"])
+                            finding = PackerFinding(
+                                category=rule["category"],
+                                name=rule["name"],
+                                confidence="exact",
+                                indicators=cls_hits,
                             )
-                        )
-                    elif b"dx" in data:
-                        compilers.append(
-                            PackerFinding(
-                                category="compiler",
-                                name="Legacy Android DX Compiler",
-                                confidence="medium",
-                                indicators=[f"DX tag in {dex_name}"],
+                            if rule["category"] == "packer":
+                                packers.append(finding)
+                            else:
+                                protectors.append(finding)
+
+                    # Accurate compiler/runtime signatures (no generic 'd8'/'dx' false positives)
+                    for comp_name, marker, desc in _COMPILER_DEX_SIGNATURES:
+                        if comp_name not in seen_compilers and marker in data:
+                            seen_compilers.add(comp_name)
+                            compilers.append(
+                                PackerFinding(
+                                    category="compiler",
+                                    name=comp_name,
+                                    confidence="exact" if marker.startswith(b"~~") else "high",
+                                    indicators=[f"{desc} in {dex_name}"],
+                                )
                             )
-                        )
+
+                    # Obfuscator signatures
+                    for obf_name, marker, desc in _OBFUSCATOR_DEX_SIGNATURES:
+                        if obf_name not in seen_obfuscators and marker in data:
+                            seen_obfuscators.add(obf_name)
+                            obfuscators.append(
+                                PackerFinding(
+                                    category="obfuscator",
+                                    name=obf_name,
+                                    confidence="high",
+                                    indicators=[f"{desc} in {dex_name}"],
+                                )
+                            )
 
                     # Inspect byte patterns for anti-analysis strings
                     for kind, name, desc, pat in _ANTI_ANALYSIS_PATTERNS:
@@ -267,25 +409,6 @@ def detect_packers_and_protectors(
                                         ],
                                     )
                                 )
-
-            # 4. Check for ProGuard / R8 single-letter short package obfuscation
-            has_single_letter = False
-            for fn in dex_names:
-                with contextlib.suppress(Exception):
-                    data = zf.read(fn)
-                    if b"L/a;" in data or b"La/a;" in data or b"La/b/c;" in data:
-                        has_single_letter = True
-                        break
-
-            if has_single_letter:
-                obfuscators.append(
-                    PackerFinding(
-                        category="obfuscator",
-                        name="ProGuard / R8 Renaming",
-                        confidence="high",
-                        indicators=["Detected single-letter class hierarchy (e.g. La/a;) in DEX"],
-                    )
-                )
 
     except Exception as exc:
         packers.append(

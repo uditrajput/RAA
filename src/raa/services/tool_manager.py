@@ -311,21 +311,6 @@ SUPPORTED_TOOLS: dict[str, dict[str, Any]] = {
         "install_hint": "git clone https://github.com/erkamyaman/rust-anything",
         "optional": True,
     },
-    "xerj": {
-        "display_name": "Xerj Hybrid Search & MCP Indexer",
-        "category": "decompilation",
-        "version": "latest",
-        "approx_size_mb": 28.0,
-        "filename": "xerj-server.exe" if os.name == "nt" else "xerj-server",
-        "relative_bin_dir": ".",
-        "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "description": "Local-first AST-aware BM25 + vector hybrid search engine and MCP server for decompiled codebases, Smali, and logs.",
-        "download_source": "GitHub / Cargo",
-        "github_url": "https://github.com/xerj-org/xerj",
-        "website_url": "https://xerj.org/",
-        "install_hint": "cargo build --release -p xerj-server",
-        "optional": True,
-    },
     "iphone-control": {
         "display_name": "iPhone Control MCP (USB iOS Automation)",
         "category": "device",
@@ -1191,10 +1176,11 @@ class ToolManagerService:
         is_stub = self._is_stub_binary(exec_path)
         has_size = exec_path.stat().st_size > 0
         checksum_match = bool(expected) and digest.lower() == expected
-        # Allow local simulation stubs to report verified=True while surfacing checksum_match
-        is_valid = has_size and (is_stub or not expected or checksum_match)
+        is_valid = has_size and not is_stub and (not expected or checksum_match)
+        exec_state = "stub_only" if is_stub else ("verified" if is_valid else "checksum_mismatch")
         return {
             "status": "success",
+            "execution_state": exec_state,
             "tool_id": name,
             "verified": is_valid,
             "is_stub": is_stub,

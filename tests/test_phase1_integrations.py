@@ -53,11 +53,10 @@ for raw_line in sys.stdin:
 
 
 def test_phase1_catalog_and_toolchain_entries() -> None:
-    for tool_id in ("xerj", "iphone-control"):
-        assert tool_id in SUPPORTED_TOOLS
-    for removed_tool in ("hetty", "app-store-compliance", "smap", "nmap-vulners"):
+    assert "iphone-control" in SUPPORTED_TOOLS
+    for removed_tool in ("hetty", "app-store-compliance", "smap", "nmap-vulners", "xerj"):
         assert removed_tool not in SUPPORTED_TOOLS
-    for connector_id in ("xerj", "iphone-control", "mobile-mcp"):
+    for connector_id in ("iphone-control", "mobile-mcp"):
         assert connector_id in CATALOGUED_CONNECTORS
     for removed_conn in (
         "burp",
@@ -65,6 +64,8 @@ def test_phase1_catalog_and_toolchain_entries() -> None:
         "openosint",
         "burpsuite-mcp-bridge",
         "kali-burp-mcp-bridge",
+        "xerj",
+        "postman",
     ):
         assert removed_conn not in CATALOGUED_CONNECTORS
 
@@ -77,16 +78,15 @@ async def test_source_hybrid_search_fallback_and_forward(
     project = await runtime.invoke("project_create", {"name": "search-test"})
     pid = project.data["id"]
 
-    # Without xerj connected, source_hybrid_search returns graceful fallback guidance
-    fallback = await runtime.invoke(
+    # Without external server_name, source_hybrid_search runs natively (SQLite FTS5/BM25)
+    native = await runtime.invoke(
         "source_hybrid_search",
         {"query": "Retrofit", "limit": 5, "project_id": pid},
     )
-    assert fallback.data["backend"] == "fallback_required"
-    assert fallback.data["fallback_tool"] == "source_search"
-    assert fallback.warnings
+    assert native.data["backend"] in {"native_sqlite_fts5", "native_sqlite_like"}
+    assert native.data["hit_count"] == 0
 
-    # Connect dummy xerj stdio server and verify forwarding
+    # Explicit opt-in to dummy xerj stdio server still forwards
     script_path = tmp_path / "dummy_xerj.py"
     script_path.write_text(_DUMMY_PHASE1_MCP_SCRIPT, encoding="utf-8")
     await runtime.invoke(
@@ -99,7 +99,7 @@ async def test_source_hybrid_search_fallback_and_forward(
     )
     forwarded = await runtime.invoke(
         "source_hybrid_search",
-        {"query": "Retrofit", "limit": 5, "project_id": pid},
+        {"query": "Retrofit", "limit": 5, "project_id": pid, "server_name": "xerj"},
     )
     assert forwarded.data["backend"] == "xerj"
     assert forwarded.data["result"]["parsed_json"]["called"] == "search"

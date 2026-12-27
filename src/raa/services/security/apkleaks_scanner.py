@@ -206,6 +206,36 @@ def scan_apkleaks_secrets(
                     }
                 )
 
+    if apk_path or content_strings:
+        from raa.services.security.secret_scanner import scan_verified_secrets
+
+        verified_res = scan_verified_secrets(
+            apk_or_file_path=apk_path if apk_path and Path(apk_path).is_file() else None,
+            content_strings=content_strings,
+            min_entropy=min_entropy,
+        )
+        seen_masked = {d["masked_value"] for d in discovered_secrets}
+        for vf in verified_res.get("findings", []):
+            raw_mv = str(vf["masked_value"])
+            compat_mv = raw_mv if "...[REDACTED]" in raw_mv else f"{raw_mv[:4]}...[REDACTED]"
+            if compat_mv in seen_masked:
+                continue
+            seen_masked.add(compat_mv)
+            prov = str(vf["provider"])
+            provider_counts[prov] = provider_counts.get(prov, 0) + 1
+            discovered_secrets.append(
+                {
+                    "rule_name": vf["rule_id"],
+                    "provider": prov,
+                    "severity": vf["severity"].capitalize(),
+                    "confidence": "High" if vf["verified_structure"] else "Medium",
+                    "verified_structure": vf["verified_structure"],
+                    "entropy": vf["entropy"],
+                    "masked_value": compat_mv,
+                    "token_length": 0,
+                }
+            )
+
     discovered_secrets.sort(key=lambda s: s["entropy"], reverse=True)
     high_conf = len([s for s in discovered_secrets if s["confidence"] == "High"])
 

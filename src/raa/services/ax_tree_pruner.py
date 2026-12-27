@@ -86,6 +86,7 @@ def prune_ax_tree(
                     interactive_elements.append(
                         {
                             "index": element_index,
+                            "handle": f"@e{element_index + 1}",
                             "type": simplified_type,
                             "label": label[:100] if label else None,
                             "resource_id": res_id.split("/")[-1] if "/" in res_id else res_id,

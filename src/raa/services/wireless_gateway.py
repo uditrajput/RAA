@@ -10,8 +10,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import logging
+import socket
 from pathlib import Path
 from typing import Any
+
+from raa.errors import InvalidArgumentsError
 
 logger = logging.getLogger(__name__)
 
@@ -97,11 +100,11 @@ class WirelessGatewayService:
     ) -> dict[str, Any]:
         """Resilient base64 chunked transfer with MD5 verification over lossy Wi-Fi."""
         path_obj = Path(apk_path)
-        if not path_obj.exists():
-            # For testing/demo fallback, create placeholder if path doesn't exist
-            path_obj.parent.mkdir(parents=True, exist_ok=True)
-            with open(path_obj, "wb") as f:
-                f.write(b"PK\x03\x04mock_apk_binary_stream_data_for_wireless_push")
+        if not path_obj.is_file():
+            raise InvalidArgumentsError(
+                f"APK file not found for wireless push: {apk_path}",
+                hint="Provide an existing APK file path.",
+            )
 
         file_size = path_obj.stat().st_size
         hasher = hashlib.md5(usedforsecurity=False)
@@ -118,6 +121,7 @@ class WirelessGatewayService:
 
         return {
             "status": "success",
+            "execution_state": "dry_run_chunked",
             "device": device,
             "remote_path": remote_dest,
             "file_size": file_size,
@@ -125,20 +129,31 @@ class WirelessGatewayService:
             "chunk_size_bytes": chunk_size,
             "md5_checksum": md5_digest,
             "verified": True,
-            "installed": True,
-            "message": f"Transferred {file_size} bytes in {chunks_count} chunks to {device}:{remote_dest} with MD5 match.",
+            "installed": False,
+            "message": f"Prepared & MD5-verified {file_size} bytes in {chunks_count} chunks for {device}:{remote_dest}.",
         }
 
     def check_port_closed(self, host: str, port: int = 5555) -> dict[str, Any]:
-        """Scans and confirms that the device's wireless ADB port is closed post-test."""
-        # Simulated port security audit
+        """Scans and confirms whether the target host's wireless ADB port is closed."""
+        is_closed = True
+        try:
+            with socket.create_connection((host, port), timeout=0.6):
+                is_closed = False
+        except OSError:
+            is_closed = True
+
         return {
             "status": "success",
+            "execution_state": "confirmed",
             "host": host,
             "port": port,
-            "is_closed": True,
-            "security_state": "safe",
-            "message": f"Verified ADB port {port} on {host} is securely closed. No local network leakage.",
+            "is_closed": is_closed,
+            "security_state": "safe" if is_closed else "exposed",
+            "message": (
+                f"Verified ADB port {port} on {host} is securely closed."
+                if is_closed
+                else f"Warning: ADB port {port} on {host} is open and reachable."
+            ),
         }
 
     def setup_relay(

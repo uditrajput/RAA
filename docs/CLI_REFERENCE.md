@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Complete CLI Reference Guide
 
 > **Platform:** Reverse Android Anything (RAA) v4.0.0 Production  
-> **Total Available CLI Commands:** 359 commands  
-> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 410 Tools
+> **Total Available CLI Commands:** 342 commands  
+> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 392 Tools
 
-This document provides an exhaustive, production-grade reference for all 359 command-line commands across all sub-apps in RAA.
+This document provides an exhaustive, production-grade reference for all 342 command-line commands across all sub-apps in RAA.
 
 Every CLI command is backed by the exact same capability registry and runtime models that power RAA's MCP, REST, and Python SDK surfaces.
 
@@ -684,4 +684,7 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | `raa trace-export` | Export a tamper-evident `.raatrace.json` bundle and offline HTML report (`evidence_trace_bundle_export`). |
 | `raa trace-verify` | Verify the SHA-256 integrity seal of an exported `.raatrace.json` bundle (`evidence_trace_bundle_verify`). |
 | `raa host-doctor` | Inspect host OS, Python, disk, KVM/WSL, Docker, and ADB prerequisites (`platform_host_doctor`). |
+| `raa api-har-synthesize` | Ingest a HAR capture, filter noise, infer auth/pagination, and synthesize OpenAPI (`api_har_ingest_synthesize`). |
+| `raa experiment-record` | Record a reversing hypothesis and trial outcome in SQLite (`experiment_record`). |
+| `raa experiment-tree` | Query the hypothesis and experiment branch tree for a project (`experiment_tree_query`). |
 

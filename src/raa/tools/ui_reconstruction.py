@@ -1,6 +1,6 @@
-"""Phase 18 Tools: Autonomous UI Reconstruction, Living Canvas & Cross-Platform Re-Engineering.
+"""Phase 18 Tools: Autonomous UI Reconstruction & Cross-Platform Re-Engineering.
 
-Registers 20 tools:
+Registers 11 tools:
 - stitch_ui_modernize
 - stitch_design_spec_export
 - hig_doctor_compliance_audit
@@ -10,17 +10,8 @@ Registers 20 tools:
 - clean_room_spec_extract
 - ui_multi_viewport_match
 - assets_palette_typography_extract
-- game_unity_asset_dump
 - game_godot_pck_extract
 - db_sqlite_forensic_extract
-- docmd_llms_txt_compile
-- task_observer_skill_evolve
-- dot_coworker_webrtc_session
-- ekko_canvas_pipeline_run
-- tui_codewhale_session
-- receipt_cryptographic_sign
-- sodu_cicd_pipeline_run
-- gh_actions_build_android
 """
 
 from __future__ import annotations
@@ -38,7 +29,7 @@ from raa.registry.models import (
     ToolOutcome,
     ToolSpec,
 )
-from raa.registry.profiles import ADMIN, CORE, DYNAMIC
+from raa.registry.profiles import CORE
 
 # --- Input Models ---
 
@@ -92,10 +83,6 @@ class AssetsPaletteTypographyExtractInput(ToolInput):
     apk_path: str = Field(min_length=1, description="Path to target APK.")
 
 
-class GameUnityAssetDumpInput(ToolInput):
-    package_name: str = Field(min_length=1, description="Game package name.")
-
-
 class GameGodotPckExtractInput(ToolInput):
     package_name: str = Field(min_length=1, description="Game package name.")
 
@@ -103,51 +90,6 @@ class GameGodotPckExtractInput(ToolInput):
 class DBSqliteForensicExtractInput(ToolInput):
     database_path: str = Field(min_length=1, description="Path to SQLite database file.")
     encryption_key: str | None = Field(default=None, description="Optional SQLCipher key.")
-
-
-class DocmdLlmsTxtCompileInput(ToolInput):
-    project_id: str = Field(min_length=1, description="Target project ID.")
-    title: str = Field(default="RAA Intelligence Portal", description="Portal title.")
-
-
-class TaskObserverSkillEvolveInput(ToolInput):
-    skill_name: str = Field(min_length=1, description="Skill name.")
-    feedback_history: list[str] = Field(
-        default_factory=list, description="User corrections and feedback."
-    )
-
-
-class DotCoworkerWebRTCSessionInput(ToolInput):
-    action: Literal["connect", "status", "disconnect"] = Field(
-        default="connect",
-        description="WebRTC coworker action.",
-    )
-
-
-class EkkoCanvasPipelineRunInput(ToolInput):
-    graph_name: str = Field(min_length=1, description="Visual node graph name.")
-
-
-class TuiCodewhaleSessionInput(ToolInput):
-    action: Literal["launch", "status", "detach"] = Field(
-        default="launch",
-        description="Codewhale TUI action.",
-    )
-
-
-class ReceiptCryptographicSignInput(ToolInput):
-    tool_name: str = Field(min_length=1, description="Tool name invoked.")
-    input_data: str = Field(min_length=1, description="Serialized tool input.")
-    output_data: str = Field(min_length=1, description="Serialized tool output.")
-
-
-class SoduCicdPipelineRunInput(ToolInput):
-    target_apk: str = Field(min_length=1, description="Target APK path.")
-    patch_recipe: str = Field(min_length=1, description="Patch recipe identifier or path.")
-
-
-class GHActionsBuildAndroidInput(ToolInput):
-    app_name: str = Field(default="MobileApp", description="Application name.")
 
 
 # --- Handlers ---
@@ -236,13 +178,6 @@ async def _assets_palette_typography_extract(
     return ToolOutcome(data=res.model_dump())
 
 
-async def _game_unity_asset_dump(ctx: ToolContext, args: GameUnityAssetDumpInput) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.dump_game_assets(
-        package_name=args.package_name, engine="unity"
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
 async def _game_godot_pck_extract(ctx: ToolContext, args: GameGodotPckExtractInput) -> ToolOutcome:
     res = ctx.runtime.ui_reconstruction.dump_game_assets(
         package_name=args.package_name, engine="godot"
@@ -257,69 +192,6 @@ async def _db_sqlite_forensic_extract(
         database_path=args.database_path,
         encryption_key=args.encryption_key,
     )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _docmd_llms_txt_compile(ctx: ToolContext, args: DocmdLlmsTxtCompileInput) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.compile_docmd_llms_txt(
-        project_id=args.project_id,
-        title=args.title,
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _task_observer_skill_evolve(
-    ctx: ToolContext, args: TaskObserverSkillEvolveInput
-) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.evolve_task_observer_skill(
-        skill_name=args.skill_name,
-        feedback_history=args.feedback_history,
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _dot_coworker_webrtc_session(
-    ctx: ToolContext, args: DotCoworkerWebRTCSessionInput
-) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.manage_dot_coworker_webrtc(action=args.action)
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _ekko_canvas_pipeline_run(
-    ctx: ToolContext, args: EkkoCanvasPipelineRunInput
-) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.run_ekko_canvas_pipeline(graph_name=args.graph_name)
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _tui_codewhale_session(ctx: ToolContext, args: TuiCodewhaleSessionInput) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.manage_codewhale_tui(action=args.action)
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _receipt_cryptographic_sign(
-    ctx: ToolContext, args: ReceiptCryptographicSignInput
-) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.sign_cryptographic_receipt(
-        tool_name=args.tool_name,
-        input_data=args.input_data,
-        output_data=args.output_data,
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _sodu_cicd_pipeline_run(ctx: ToolContext, args: SoduCicdPipelineRunInput) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.run_sodu_cicd_pipeline(
-        target_apk=args.target_apk,
-        patch_recipe=args.patch_recipe,
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _gh_actions_build_android(
-    ctx: ToolContext, args: GHActionsBuildAndroidInput
-) -> ToolOutcome:
-    res = ctx.runtime.ui_reconstruction.generate_gh_actions_workflow(app_name=args.app_name)
     return ToolOutcome(data=res.model_dump())
 
 
@@ -453,20 +325,6 @@ def register(registry: CapabilityRegistry) -> None:
             annotations=ToolAnnotations(read_only=True),
         )
     )
-    # 10. game_unity_asset_dump
-    registry.register(
-        ToolSpec(
-            name="game_unity_asset_dump",
-            title="Unity Android Game Asset & Serialized Data Dumper",
-            description="Extracts serialized AssetBundles, meshes, shaders, and C# scripts from Unity Android games.",
-            input_model=GameUnityAssetDumpInput,
-            handler=_game_unity_asset_dump,
-            family="game",
-            profiles=CORE,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
     # 11. game_godot_pck_extract
     registry.register(
         ToolSpec(
@@ -490,118 +348,6 @@ def register(registry: CapabilityRegistry) -> None:
             input_model=DBSqliteForensicExtractInput,
             handler=_db_sqlite_forensic_extract,
             family="forensics",
-            profiles=CORE,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
-    # 13. docmd_llms_txt_compile
-    registry.register(
-        ToolSpec(
-            name="docmd_llms_txt_compile",
-            title="docmd llms.txt & Static Portal Compiler",
-            description="Compiles workspace documentation into single-source static HTML sites and llms.txt context files.",
-            input_model=DocmdLlmsTxtCompileInput,
-            handler=_docmd_llms_txt_compile,
-            family="documentation",
-            profiles=ADMIN,
-            scopes=frozenset({PROJECT_READ}),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
-    # 14. task_observer_skill_evolve
-    registry.register(
-        ToolSpec(
-            name="task_observer_skill_evolve",
-            title="Task Observer & Adaptive Skill Evolution Meta-Agent",
-            description="Analyzes session feedback history to propose automated prompt improvements for RAA skills.",
-            input_model=TaskObserverSkillEvolveInput,
-            handler=_task_observer_skill_evolve,
-            family="meta",
-            profiles=ADMIN,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    # 15. dot_coworker_webrtc_session
-    registry.register(
-        ToolSpec(
-            name="dot_coworker_webrtc_session",
-            title="RAA Dot Persistent Reversing Coworker WebRTC Session",
-            description="Manages WebRTC audio/video feeds and situational awareness with the always-on reversing coworker agent.",
-            input_model=DotCoworkerWebRTCSessionInput,
-            handler=_dot_coworker_webrtc_session,
-            family="coworker",
-            profiles=DYNAMIC,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    # 16. ekko_canvas_pipeline_run
-    registry.register(
-        ToolSpec(
-            name="ekko_canvas_pipeline_run",
-            title="Ekko Studio Visual Node Reversing Pipeline Runner",
-            description="Executes visual node-based reversing workflow graphs connecting decompile, audit, and patch stages.",
-            input_model=EkkoCanvasPipelineRunInput,
-            handler=_ekko_canvas_pipeline_run,
-            family="workflow",
-            profiles=CORE,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    # 17. tui_codewhale_session
-    registry.register(
-        ToolSpec(
-            name="tui_codewhale_session",
-            title="Codewhale High-Performance Terminal TUI Session",
-            description="Manages interactive Ratatui-based terminal sessions with real-time log streaming and subagent monitoring.",
-            input_model=TuiCodewhaleSessionInput,
-            handler=_tui_codewhale_session,
-            family="tui",
-            profiles=CORE,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    # 18. receipt_cryptographic_sign
-    registry.register(
-        ToolSpec(
-            name="receipt_cryptographic_sign",
-            title="Forensic SHA-256 HMAC Cryptographic Execution Receipt",
-            description="Generates HMAC-signed execution receipts for tool invocations establishing forensic chain of custody.",
-            input_model=ReceiptCryptographicSignInput,
-            handler=_receipt_cryptographic_sign,
-            family="audit",
-            profiles=ADMIN,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
-    # 19. sodu_cicd_pipeline_run
-    registry.register(
-        ToolSpec(
-            name="sodu_cicd_pipeline_run",
-            title="Sodu Closed-Loop Decompile-Patch-Build CI/CD Pipeline",
-            description="Executes automated decompile-patch-recompile-align-sign pipeline with rollback verification.",
-            input_model=SoduCicdPipelineRunInput,
-            handler=_sodu_cicd_pipeline_run,
-            family="rebuild",
-            profiles=CORE,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    # 20. gh_actions_build_android
-    registry.register(
-        ToolSpec(
-            name="gh_actions_build_android",
-            title="GitHub Actions Rebuild & Sign Workflow Generator",
-            description="Generates GitHub Actions CI/CD workflow YAML for automated Android APK building, 16KB alignment, and v2/v3 signing.",
-            input_model=GHActionsBuildAndroidInput,
-            handler=_gh_actions_build_android,
-            family="rebuild",
             profiles=CORE,
             scopes=frozenset(),
             annotations=ToolAnnotations(read_only=True),

@@ -186,18 +186,30 @@ def generate_rasp_bypass(
                 if device_id:
                     cmd = [frida_bin, "-D", device_id, "-f", target_package, "-l", temp_path]
                 subprocess.Popen(cmd)
-                injection_result = {"status": "injected", "pid": "spawned", "frida_bin": frida_bin}
+                injection_result = {
+                    "status": "injected",
+                    "execution_state": "confirmed",
+                    "pid": "spawned",
+                    "frida_bin": frida_bin,
+                }
             else:
                 injection_result = {
-                    "status": "simulated",
+                    "status": "dry_run_staged",
+                    "execution_state": "dry_run_staged",
                     "reason": "Frida CLI binary not found on PATH; script staged",
                     "staged_path": temp_path,
                 }
         except Exception as err:
-            injection_result = {"status": "error", "error": str(err)}
+            injection_result = {"status": "error", "execution_state": "failed", "error": str(err)}
 
+    exec_state = (
+        injection_result.get("execution_state", "dry_run_template")
+        if injection_result
+        else "dry_run_template"
+    )
     return {
         "target_package": target_package,
+        "execution_state": exec_state,
         "bypasses_applied": normalized_bypasses,
         "script_length_bytes": len(full_script.encode("utf-8")),
         "script_saved_path": script_saved_to,

@@ -327,6 +327,9 @@ jobs:
                            tests/test_runtime.py \
                            tests/test_workspace.py \
                            tests/test_ci_cd_security_gates.py \
+                           tests/test_api_har_and_multilang.py \
+                           tests/test_experiment_ledger_and_evolution.py \
+                           tests/test_refinement_phase1_to_4.py \
                            tests/test_core_intel_and_security.py \
                            tests/test_mesh_native_replacements.py \
                            tests/test_simbox_native_features.py \

@@ -602,6 +602,37 @@ async def _api_backend_recon(ctx: ToolContext, args: ApiBackendReconInput) -> To
 # --- Register Function ---
 
 
+class ApiCollectionRunInput(ToolInput):
+    collection: dict[str, Any] = Field(
+        description="Postman v2.1 collection JSON object containing 'item' requests."
+    )
+    environment: dict[str, str] = Field(
+        default_factory=dict,
+        description="Optional environment variables for {{var}} interpolation.",
+    )
+    assertions: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description=(
+            "Optional assertions per request or wildcard '*': "
+            "{request, name, expected_status, max_latency_ms, required_header, json_path_exists, json_path_equals}."
+        ),
+    )
+    timeout_seconds: float = Field(default=15.0, ge=1.0, le=30.0)
+
+
+async def _api_collection_run(ctx: ToolContext, args: ApiCollectionRunInput) -> ToolOutcome:
+    _ = ctx
+    from raa.services.api.collection_runner import run_postman_collection
+
+    res = await run_postman_collection(
+        collection=args.collection,
+        environment=args.environment,
+        assertions=args.assertions,
+        timeout_seconds=args.timeout_seconds,
+    )
+    return ToolOutcome(data=res)
+
+
 def register(registry: CapabilityRegistry) -> None:
     """Register all Phase 7 API reverse-engineering studio tools."""
     registry.register(
@@ -940,5 +971,20 @@ def register(registry: CapabilityRegistry) -> None:
             scopes=frozenset({PROJECT_READ, EXPORT_WRITE}),
             read_only=False,
             idempotent=True,
+        )
+    )
+    registry.register(
+        _api_spec(
+            name="api_collection_run",
+            title="Run Postman v2.1 API Collection Natively",
+            description=(
+                "Execute Postman v2.1 collections with {{env}} variable interpolation, "
+                "SSRF-safe HTTPS validation, and status/header/latency/JSON-path assertions."
+            ),
+            handler=_api_collection_run,
+            input_model=ApiCollectionRunInput,
+            scopes=frozenset({NETWORK_CRAWL}),
+            read_only=True,
+            idempotent=False,
         )
     )

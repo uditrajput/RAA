@@ -142,45 +142,31 @@ class CognitiveAuditService:
         claim_text: str,
         isolated_evidence: list[str],
         prior_confidence: float = 0.8,
+        severity: str | None = None,
+        remediation: str | None = None,
+        required_terms: list[str] | None = None,
     ) -> GoldfishReviewOutcome:
+        from raa.services.workflow_rigor import run_two_stage_review
+
         review_id = f"gfish_{uuid.uuid4().hex[:8]}"
-        # Adversarial zero-context test:
-        # If evidence contains words like "fake", "heuristic_only", "unconfirmed" or is empty
-        lower_evidence = [e.lower() for e in isolated_evidence]
-        has_contradiction = any(
-            "not reproducible" in e or "fallback mock" in e or "unverified" in e
-            for e in lower_evidence
+        outcome = run_two_stage_review(
+            claim_id=claim_id,
+            claim_text=claim_text,
+            isolated_evidence=isolated_evidence,
+            prior_confidence=prior_confidence,
+            severity=severity,
+            remediation=remediation,
+            required_terms=required_terms,
         )
-        no_solid_evidence = len(isolated_evidence) == 0
-
-        if has_contradiction:
-            verdict: Literal["confirmed", "refuted", "inconclusive", "hallucination_flagged"] = (
-                "refuted"
-            )
-            conf_delta = -0.7
-            criticism = (
-                "Zero-context reviewer detected contradictory statements in the evidence artifact."
-            )
-        elif no_solid_evidence:
-            verdict = "hallucination_flagged"
-            conf_delta = -0.8
-            criticism = "Zero-context reviewer found zero empirical evidence supporting this claim. Possible confirmation bias / hallucination."
-        else:
-            verdict = "confirmed"
-            conf_delta = +0.15
-            criticism = (
-                "Zero-context reviewer verified claim directly maps to provided binary signatures."
-            )
-
         return GoldfishReviewOutcome(
             review_id=review_id,
             project_id=project_id,
             claim_id=claim_id,
             claim_text=claim_text,
-            adversarial_verdict=verdict,
+            adversarial_verdict=outcome["verdict"],
             counter_evidence=isolated_evidence,
-            criticism=criticism,
-            confidence_delta=conf_delta,
+            criticism=outcome["criticism"],
+            confidence_delta=outcome["confidence_delta"],
         )
 
     # Track 70: Google ADK State Engine

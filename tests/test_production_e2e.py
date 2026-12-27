@@ -83,13 +83,13 @@ async def test_all_profile_target_counts_and_hierarchy(runtime: Runtime) -> None
 
     expected_counts = {
         "minimal": 12,
-        "core": 256,
-        "dynamic": 297,
-        "api": 264,
+        "core": 254,
+        "dynamic": 294,
+        "api": 266,
         "ui": 258,
-        "admin": 43,
-        "swarm": 226,
-        "full": 410,
+        "admin": 29,
+        "swarm": 227,
+        "full": 392,
     }
     for prof, expected_count in expected_counts.items():
         assert profiles[prof] == expected_count, (
@@ -159,4 +159,4 @@ async def test_production_rest_security_headers() -> None:
 def test_production_version_constants() -> None:
     assert __version__ == "4.0.1"
     assert PROTOCOL_VERSION == "2026-07-28"
-    assert PLANNED_TOOL_COUNT == 410
+    assert PLANNED_TOOL_COUNT == 392

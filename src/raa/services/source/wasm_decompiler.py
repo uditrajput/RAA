@@ -82,8 +82,17 @@ def decompile_wasm(
                 raw_bytes = cleaned.encode("latin-1")
 
     if not raw_bytes:
-        # Generate minimal valid WASM dummy module if empty
-        raw_bytes = WASM_MAGIC + WASM_VERSION_1
+        return {
+            "is_valid_wasm": False,
+            "execution_state": "invalid_or_empty",
+            "sections": [],
+            "imports": [],
+            "exports": [],
+            "data_strings": [],
+            "function_count": 0,
+            "memory_initial_pages": 0,
+            "pseudocode": "// Empty WASM input provided.",
+        }
 
     stream = io.BytesIO(raw_bytes)
     magic = stream.read(4)

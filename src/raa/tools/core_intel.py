@@ -13,7 +13,7 @@ from pydantic import Field
 
 from raa.domain.models import Authority, Confidence, Representation
 from raa.errors import InvalidArgumentsError, PolicyDeniedError
-from raa.policy.scopes import EXPORT_WRITE, NETWORK_OSINT, PROJECT_READ, STATIC_READ
+from raa.policy.scopes import EXPORT_WRITE, NETWORK_OSINT, PROJECT_READ, PROJECT_WRITE, STATIC_READ
 from raa.registry.models import (
     CapabilityRegistry,
     ToolAnnotations,
@@ -23,6 +23,8 @@ from raa.registry.models import (
     ToolSpec,
 )
 from raa.registry.profiles import API, CORE, CORE_AND_ADMIN, UI
+from raa.services.api.har_synthesizer import ingest_har_and_synthesize
+from raa.services.experiment_ledger import ExperimentLedgerService
 from raa.services.framework_adapters.hermes_decompiler import parse_and_decompile_hbc
 from raa.services.host_doctor import inspect_host_capabilities
 from raa.services.security.http_scanner import replay_and_fuzz_http, scan_http_templates
@@ -247,6 +249,45 @@ class NetThreatIntelLookupInput(ToolInput):
         default=None,
         description="Optional project ID to record threat-intel evidence.",
     )
+
+
+class HarIngestSynthesizeInput(ToolInput):
+    """Parameters to ingest a HAR capture and synthesize an OpenAPI spec + auth/pagination map."""
+
+    project_id: str | None = Field(default=None, description="Optional project ID.")
+    har_path: str | None = Field(default=None, description="Optional path to .har JSON file.")
+    har_data: dict[str, Any] | None = Field(default=None, description="Optional inline HAR dict.")
+    title: str = Field(default="Synthesized HAR API", description="OpenAPI spec title.")
+    version: str = Field(default="1.0.0", description="OpenAPI spec version.")
+
+
+class ExperimentRecordInput(ToolInput):
+    """Parameters to record a reversing hypothesis and experiment outcome."""
+
+    project_id: str = Field(min_length=1, description="Target project ID.")
+    hypothesis: str = Field(min_length=3, max_length=500, description="Hypothesis tested.")
+    action_type: str = Field(
+        default="general",
+        description="Trial category (frida_hook, smali_patch, http_bypass, poc_probe).",
+    )
+    outcome: Literal["passed", "failed", "inconclusive"] = Field(description="Trial outcome.")
+    parent_id: str | None = Field(default=None, description="Optional parent experiment ID.")
+    parameters: dict[str, Any] | None = Field(default=None, description="Parameters used.")
+    metrics: dict[str, Any] | None = Field(default=None, description="Observed metrics.")
+    notes: str = Field(default="", description="Concise observation notes.")
+
+
+class ExperimentTreeQueryInput(ToolInput):
+    """Parameters to query the project's hypothesis and experiment branch history."""
+
+    project_id: str = Field(min_length=1, description="Target project ID.")
+    outcome: Literal["passed", "failed", "inconclusive"] | None = Field(
+        default=None,
+        description="Optional outcome filter.",
+    )
+    action_type: str | None = Field(default=None, description="Optional action_type filter.")
+    hypothesis_query: str = Field(default="", description="Optional keyword filter.")
+    limit: int = Field(default=100, ge=1, le=500, description="Max experiments returned.")
 
 
 def _resolve_safe_input_path(ctx: ToolContext, raw_path: str) -> Path:
@@ -688,6 +729,83 @@ async def _platform_host_doctor(ctx: ToolContext, args: PlatformHostDoctorInput)
     return ToolOutcome(data=result)
 
 
+async def _api_har_ingest_synthesize(
+    ctx: ToolContext, args: HarIngestSynthesizeInput
+) -> ToolOutcome:
+    har_file = _resolve_safe_input_path(ctx, args.har_path) if args.har_path else None
+    result = ingest_har_and_synthesize(
+        har_path=har_file,
+        har_data=args.har_data,
+        project_id=args.project_id or "har_import",
+        title=args.title,
+        version=args.version,
+    )
+    spec = result.pop("spec")
+    if args.project_id:
+        ctx.runtime.api._specs[args.project_id] = spec
+        ctx.runtime.evidence.add(
+            project_id=args.project_id,
+            kind="har_openapi_synthesis",
+            summary=(
+                f"Synthesized OpenAPI spec ({result['endpoint_count']} endpoints) "
+                f"from {result['entries_kept']} HAR entries"
+            ),
+            payload={
+                "spec_id": spec.spec_id,
+                "endpoint_count": result["endpoint_count"],
+                "auth_patterns_detected": result["auth_patterns_detected"],
+                "pagination_params_detected": result["pagination_params_detected"],
+            },
+            source_tool="api_har_ingest_synthesize",
+            authority=Authority.SHIPPED_ARTIFACT,
+            representation=Representation.INFERRED,
+            confidence=Confidence.OBSERVED,
+        )
+    result["spec"] = spec.model_dump(mode="json")
+    return ToolOutcome(data=result)
+
+
+def _experiment_ledger(ctx: ToolContext) -> ExperimentLedgerService:
+    return ExperimentLedgerService(ctx.runtime.workspace.root / "experiments.db")
+
+
+async def _experiment_record(ctx: ToolContext, args: ExperimentRecordInput) -> ToolOutcome:
+    ctx.runtime.projects.get_or_raise(args.project_id)
+    record = _experiment_ledger(ctx).record(
+        project_id=args.project_id,
+        hypothesis=args.hypothesis,
+        action_type=args.action_type,
+        outcome=args.outcome,
+        parent_id=args.parent_id,
+        parameters=args.parameters,
+        metrics=args.metrics,
+        notes=args.notes,
+    )
+    ctx.runtime.evidence.add(
+        project_id=args.project_id,
+        kind="experiment_ledger",
+        summary=f"Experiment [{args.outcome}] ({args.action_type}): {args.hypothesis[:80]}",
+        payload=record,
+        source_tool="experiment_record",
+        authority=Authority.SHIPPED_ARTIFACT,
+        representation=Representation.INFERRED,
+        confidence=Confidence.OBSERVED,
+    )
+    return ToolOutcome(data=record)
+
+
+async def _experiment_tree_query(ctx: ToolContext, args: ExperimentTreeQueryInput) -> ToolOutcome:
+    ctx.runtime.projects.get_or_raise(args.project_id)
+    tree = _experiment_ledger(ctx).query_tree(
+        project_id=args.project_id,
+        outcome=args.outcome,
+        action_type=args.action_type,
+        hypothesis_query=args.hypothesis_query,
+        limit=args.limit,
+    )
+    return ToolOutcome(data=tree)
+
+
 def register(registry: CapabilityRegistry) -> None:
     """Register native core intelligence, taint, secret, Hermes, OSV, and OSINT tools."""
     registry.register(
@@ -927,6 +1045,54 @@ def register(registry: CapabilityRegistry) -> None:
             family="platform",
             scopes=frozenset({PROJECT_READ}),
             profiles=CORE_AND_ADMIN,
+            annotations=ToolAnnotations(read_only=True, idempotent=True),
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="api_har_ingest_synthesize",
+            title="Ingest HAR & Synthesize OpenAPI + Auth/Pagination",
+            description=(
+                "Ingest an HTTP Archive (.har), filter static/telemetry noise, infer "
+                "auth headers and pagination params, and synthesize an OpenAPI 3.1 spec."
+            ),
+            input_model=HarIngestSynthesizeInput,
+            handler=_api_har_ingest_synthesize,
+            family="api",
+            scopes=frozenset({PROJECT_READ, STATIC_READ}),
+            profiles=API,
+            annotations=ToolAnnotations(read_only=False, idempotent=True),
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="experiment_record",
+            title="Record Reversing Hypothesis & Experiment Outcome",
+            description=(
+                "Persist a reversing hypothesis, action parameters, outcome (passed/failed/"
+                "inconclusive), and parent branch in the local SQLite experiment ledger."
+            ),
+            input_model=ExperimentRecordInput,
+            handler=_experiment_record,
+            family="evolution",
+            scopes=frozenset({PROJECT_READ, PROJECT_WRITE}),
+            profiles=CORE,
+            annotations=ToolAnnotations(read_only=False, idempotent=False),
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="experiment_tree_query",
+            title="Query Hypothesis & Experiment Tree Ledger",
+            description=(
+                "Query prior reversing hypotheses, outcomes, and parent-child branch depth "
+                "for a project so agents avoid repeating failed patches or hooks."
+            ),
+            input_model=ExperimentTreeQueryInput,
+            handler=_experiment_tree_query,
+            family="evolution",
+            scopes=frozenset({PROJECT_READ}),
+            profiles=CORE,
             annotations=ToolAnnotations(read_only=True, idempotent=True),
         )
     )

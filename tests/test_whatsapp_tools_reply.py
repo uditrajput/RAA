@@ -16,7 +16,7 @@ def test_whatsapp_tools_query_replies_with_exact_tool_count(runtime: Runtime) ->
     )
     assert res["accepted"] is True
     assert res["intent"] == "tools_capabilities"
-    assert "410" in res["reply"]
+    assert "392" in res["reply"]
     assert "MCP Tools" in res["reply"]
 
 
@@ -93,7 +93,7 @@ def test_whatsapp_llm_interaction_for_general_question(
     assert res["accepted"] is True
     assert res["intent"] == "llm_response"
     assert "libflutter.so" in res["reply"]
-    assert seen_payloads and "410 MCP tools" in str(seen_payloads[0])
+    assert seen_payloads and "392 MCP tools" in str(seen_payloads[0])
 
 
 def test_whatsapp_ping_pong_plan_is_tailored(runtime: Runtime, monkeypatch: object) -> None:

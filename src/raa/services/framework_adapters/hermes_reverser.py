@@ -98,6 +98,7 @@ def decompile_hermes_bytecode(
         )
         return {
             "status": "decompiled",
+            "execution_state": "confirmed",
             "bytecode_version": parsed["bytecode_version"],
             "decompiled_lines": len(parsed["pseudo_js_preview"].splitlines()),
             "strings_extracted_count": parsed["extracted_strings_count"],
@@ -117,6 +118,7 @@ def decompile_hermes_bytecode(
             )
             return {
                 "status": "decompiled",
+                "execution_state": "confirmed",
                 "bytecode_version": parsed["bytecode_version"],
                 "decompiled_lines": len(parsed["pseudo_js_preview"].splitlines()),
                 "strings_extracted_count": parsed["extracted_strings_count"],
@@ -176,6 +178,7 @@ def decompile_hermes_bytecode(
 
     return {
         "status": "decompiled",
+        "execution_state": "synthetic_sample",
         "bytecode_version": 96,
         "decompiled_lines": 850,
         "strings_extracted_count": len(extracted_strings),

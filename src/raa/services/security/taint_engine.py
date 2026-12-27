@@ -172,6 +172,7 @@ def analyze_dalvik_taint(
     methods: list[dict[str, Any]] | None = None,
     smali_dir: str | Path | None = None,
     apk_path: str | Path | None = None,
+    exported_components: list[str] | None = None,
     max_depth: int = 5,
     max_paths: int = 100,
     include_sanitized: bool = False,
@@ -233,6 +234,15 @@ def analyze_dalvik_taint(
                     if dedup_key in seen_flows:
                         continue
                     seen_flows.add(dedup_key)
+                    exported_set = {
+                        c.strip().replace(".", "/").lstrip("L").rstrip(";")
+                        for c in (exported_components or [])
+                        if c.strip()
+                    }
+                    src_norm = src_sig.split("->", 1)[0].lstrip("L").rstrip(";")
+                    is_exported = bool(
+                        exported_set and any(exp in src_norm for exp in exported_set)
+                    )
                     findings.append(
                         {
                             "rule_id": f"TAINT_{cat}",
@@ -240,6 +250,8 @@ def analyze_dalvik_taint(
                             "cwe": cwe,
                             "severity": "LOW" if combined_sans else sev,
                             "cvss_score": 2.0 if combined_sans else cvss,
+                            "confidence": "observed" if is_exported else "derived",
+                            "exported_surface_reachable": is_exported,
                             "inter_procedural": len(path) > 1,
                             "hop_count": len(path) - 1,
                             "source_method": src_sig,

@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Tools Integration & Test Scenarios Matrix
 
 > **System Version:** RAA v4.0.0 Production  
-> **Total Implemented Capabilities:** 410 Tools  
+> **Total Implemented Capabilities:** 392 Tools  
 > **Supported Profiles:** `minimal`, `core`, `dynamic`, `api`, `ui`, `admin`, `swarm`, `full`  
 
-This document provides an exhaustive reference of all **410 tools integrated into RAA**, detailing:
+This document provides an exhaustive reference of all **392 tools integrated into RAA**, detailing:
 1. **Tool Purpose & Requirement Case:** In which operational or security scenarios the tool is needed.
 2. **Execution Profiles & Mutability:** Profile requirements and read-only annotations.
 3. **End-to-End Test Case Scenarios:** Verification methodologies ensuring zero-defect production reliability.
@@ -719,4 +719,7 @@ This document provides an exhaustive reference of all **410 tools integrated int
 | `evidence_trace_bundle_export` | **Export Portable Verification Trace Bundle**<br>Package artifacts, SHA-256 digests, and Evidence into `.raatrace.json` + HTML report. | `api, core, dynamic, full, swarm, ui` | Mutating | Verify SHA-256 seal generation, HTML XSS escaping, and workspace path containment. |
 | `evidence_trace_bundle_verify` | **Verify Portable Verification Trace Bundle**<br>Recompute and verify canonical SHA-256 integrity seal of `.raatrace.json` bundles. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify valid seal passes and tampered bundle body fails verification. |
 | `platform_host_doctor` | **Enhanced Host & Virtualization Doctor**<br>Inspect OS, Python, workspace disk headroom, KVM/WSL, Docker, and ADB readiness. | `admin, api, core, dynamic, full, swarm, ui` | Read-Only | Verify structured host capability checks and `core_ready` status. |
+| `api_har_ingest_synthesize` | **Ingest HAR & Synthesize OpenAPI + Auth/Pagination**<br>Filter HAR noise, redact auth headers, detect pagination, and synthesize OpenAPI 3.1 specs. | `api, full` | Mutating | Verify HAR noise filtering, token redaction, pagination detection, and TypeScript/Go/Kotlin client chaining. |
+| `experiment_record` | **Record Reversing Hypothesis & Experiment Outcome**<br>Persist hypothesis, action parameters, outcome, and parent branch in SQLite. | `api, core, dynamic, full, swarm, ui` | Mutating | Verify SQLite persistence, parent-child branching, and invalid parent/outcome rejection. |
+| `experiment_tree_query` | **Query Hypothesis & Experiment Tree Ledger**<br>Query prior reversing hypotheses, branch depths, and outcome summaries. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify outcome/keyword filtering and branch depth computation. |
 

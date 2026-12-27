@@ -28,10 +28,7 @@ from raa.services.framework_adapters.flutter_reverser import (
     patch_flutter_engine_proxy,
     patch_flutter_tls,
 )
-from raa.services.framework_adapters.hermes_reverser import (
-    decompile_hermes_bytecode,
-    extract_hermes_bundle,
-)
+from raa.services.framework_adapters.hermes_reverser import extract_hermes_bundle
 from raa.services.framework_adapters.il2cpp_dumper import dump_il2cpp_metadata
 from raa.services.framework_inspectors import (
     get_flutter_symbols,
@@ -182,17 +179,6 @@ class HermesBundleExtractInput(ToolInput):
     bundle_path: str | None = Field(
         default=None,
         description="Path to APK or Hermes bundle file.",
-    )
-
-
-class HermesDecompileInput(ToolInput):
-    bundle_path: str | None = Field(
-        default=None,
-        description="Optional path to Hermes bytecode bundle file.",
-    )
-    extract_secrets: bool = Field(
-        default=True,
-        description="Scan decompiled AST for hardcoded API keys, JWT tokens, and credentials.",
     )
 
 
@@ -451,14 +437,6 @@ async def _rn_hermes_bundle_extract(
     return ToolOutcome(data=res)
 
 
-async def _rn_hermes_decompile(ctx: ToolContext, args: HermesDecompileInput) -> ToolOutcome:
-    res = decompile_hermes_bytecode(
-        bundle_bytes_or_hex=args.bundle_path,
-        extract_secrets=args.extract_secrets,
-    )
-    return ToolOutcome(data=res)
-
-
 async def _skip_swift_framework_inspect(
     ctx: ToolContext, args: SkipSwiftFrameworkInspectInput
 ) -> ToolOutcome:
@@ -679,20 +657,6 @@ def register(registry: CapabilityRegistry) -> None:
             ),
             handler=_rn_hermes_bundle_extract,
             input_model=HermesBundleExtractInput,
-            profiles=frozenset({"core", "full"}),
-            scopes=frozenset(),
-        )
-    )
-    registry.register(
-        _framework_spec(
-            name="rn_hermes_decompile",
-            title="Decompile Hermes bytecode to JavaScript AST",
-            description=(
-                "Disassemble Hermes bytecode into JavaScript AST and scan for secrets, "
-                "endpoints, and credentials."
-            ),
-            handler=_rn_hermes_decompile,
-            input_model=HermesDecompileInput,
             profiles=frozenset({"core", "full"}),
             scopes=frozenset(),
         )

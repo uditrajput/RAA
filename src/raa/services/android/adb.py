@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import time
 
+from raa.errors import EngineUnavailableError
+
 logger = logging.getLogger(__name__)
 
 
@@ -87,14 +89,25 @@ class AdbService:
             logger.debug("ADB run error: %s", err)
             return f"adb_error: {err}"
 
+    def execution_state(self) -> str:
+        """Return 'confirmed' when a live ADB binary and device are present, else 'dry_run_simulated'."""
+        return "confirmed" if (self.adb_bin and self.has_device) else "dry_run_simulated"
+
     def shell(
         self,
         cmd: str,
         device_id: str | None = None,
         timeout: int = 15,
+        *,
+        require_live: bool = False,
     ) -> str:
         """Run a shell command on the target Android device."""
         if not self.adb_bin or not self.has_device:
+            if require_live:
+                raise EngineUnavailableError(
+                    "Live ADB device is required but no connected device or adb binary was found.",
+                    hint="Connect an Android device via USB/Wi-Fi or run without require_live.",
+                )
             logger.debug("ADB or device not present; returning simulated response for '%s'", cmd)
             if "settings get global http_proxy" in cmd:
                 return ":0"
@@ -124,9 +137,13 @@ class AdbService:
         remote_path: str,
         device_id: str | None = None,
         timeout: int = 30,
+        *,
+        require_live: bool = False,
     ) -> str:
         """Push a file from local host to remote device."""
         if not self.adb_bin or not self.has_device:
+            if require_live:
+                raise EngineUnavailableError("Live ADB device required for push.")
             return f"pushed {local_path} -> {remote_path} (simulated)"
         return self.run(["push", local_path, remote_path], device_id=device_id, timeout=timeout)
 
@@ -136,8 +153,12 @@ class AdbService:
         local_path: str,
         device_id: str | None = None,
         timeout: int = 30,
+        *,
+        require_live: bool = False,
     ) -> str:
         """Pull a file from remote device to local host."""
         if not self.adb_bin or not self.has_device:
+            if require_live:
+                raise EngineUnavailableError("Live ADB device required for pull.")
             return f"pulled {remote_path} -> {local_path} (simulated)"
         return self.run(["pull", remote_path, local_path], device_id=device_id, timeout=timeout)
