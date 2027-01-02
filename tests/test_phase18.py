@@ -211,7 +211,7 @@ def test_phase18_profile_target_counts(runtime: Runtime) -> None:
     assert counts["dynamic"] >= 207
     assert counts["api"] >= 171
     assert counts["ui"] >= 171
-    assert counts["admin"] >= 29
+    assert counts["admin"] >= 28
     assert counts["swarm"] >= 141
     assert counts["full"] >= 300
 

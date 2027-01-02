@@ -50,6 +50,9 @@ jobs:
           python -m pytest tests/test_engines.py \
                            tests/test_engine_adapters.py \
                            tests/test_frameworks.py \
+                           tests/test_apk_depth_fixes.py \
+                           tests/test_firmware_parsers.py \
+                           tests/test_runtime_compat.py \
                            --junitxml=reports/android-engine-test-results.xml
 
       - name: Upload engine test report
