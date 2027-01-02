@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import plistlib
 import struct
-import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 from raa.errors import InvalidArgumentsError, InvalidArtifactError
 
@@ -98,7 +99,7 @@ def audit_store_compliance(
         if "<!DOCTYPE" in manifest_xml or "<!ENTITY" in manifest_xml:
             raise InvalidArtifactError("XML DOCTYPE/ENTITY declarations are not permitted.")
         try:
-            root = ET.fromstring(manifest_xml)  # noqa: S314
+            root = ET.fromstring(manifest_xml)
         except ET.ParseError as exc:
             raise InvalidArtifactError(f"Malformed XML AndroidManifest: {exc}") from exc
 

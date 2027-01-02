@@ -568,21 +568,34 @@ class DeviceManager:
         limit: int = 100,
         offset: int = 0,
     ) -> dict[str, Any]:
-        """Retrieve bounded, redacted logcat messages from a leased device."""
+        """Retrieve bounded, redacted live logcat messages from a leased device."""
+        import shutil
+        import subprocess
+
         self._verify_lease(project_id, device_id)
-        # Default mock logcat lines with sample tokens to demonstrate redaction
-        lines = [
-            "I/ActivityManager: Start proc com.example for activity com.example/.MainActivity",
-            (
-                "D/ApiService: Sending request to https://api.example.com/v1/users "
-                "Authorization: Bearer secret_token_12345"
-            ),
-            "D/Crypto: Cipher initialized with API_KEY=abcdef1234567890",
-            "W/SecurityCheck: Check for su binary at /system/bin/su",
-            "I/AppDatabase: Opened database /data/user/0/com.example/databases/app.db",
-        ]
+        lines: list[str] = []
+        source = "unavailable"
+        adb_bin = shutil.which("adb")
+        if adb_bin:
+            cmd = [adb_bin, "-s", device_id, "logcat", "-d", "-t", str(max(limit + offset, 50))]
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=5.0,
+                    check=False,
+                )
+                if proc.returncode == 0:
+                    lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+                    source = "adb_logcat"
+            except (OSError, subprocess.SubprocessError):
+                lines = []
+
         if tag:
-            lines = [line for line in lines if f"/{tag}:" in line]
+            lines = [line for line in lines if f"/{tag}:" in line or f" {tag}:" in line]
         if package_name:
             lines = [line for line in lines if package_name in line]
 
@@ -597,6 +610,7 @@ class DeviceManager:
             "limit": limit,
             "offset": offset,
             "has_more": offset + len(page) < total,
+            "source": source,
         }
 
     def dump_dex(

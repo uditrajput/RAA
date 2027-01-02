@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Complete CLI Reference Guide
 
-> **Platform:** Reverse Android Anything (RAA) v4.0.0 Production  
-> **Total Available CLI Commands:** 342 commands  
-> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 392 Tools
+> **Platform:** Reverse Android Anything (RAA) v4.0.1 Production  
+> **Total Available CLI Commands:** 337 commands  
+> **Protocol Version:** 2026-07-28 | **Tool Equivalents:** 387 Tools
 
-This document provides an exhaustive, production-grade reference for all 342 command-line commands across all sub-apps in RAA.
+This document provides an exhaustive, production-grade reference for all 337 command-line commands across all sub-apps in RAA.
 
 Every CLI command is backed by the exact same capability registry and runtime models that power RAA's MCP, REST, and Python SDK surfaces.
 
@@ -16,10 +16,10 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | [`raa ai`](#ai-commands) | 3 | On-device AI model extraction (TFLite, ONNX, PyTorch Mobile) |
 | [`raa api`](#api-commands) | 24 | API endpoint discovery, OpenAPI schemas, and traffic capturing |
 | [`raa artifact`](#artifact-commands) | 6 | Artifact ingestion, cataloguing, and binary file enumeration |
-| [`raa binary`](#binary-commands) | 18 | Next-gen decompilers (RetDec LLVM, Kuna Rust), GDB/MI, and Apple Mach-O |
+| [`raa binary`](#binary-commands) | 14 | Next-gen decompilers (RetDec LLVM, Kuna Rust), GDB/MI, firmware inspection, and Apple Mach-O |
 | [`raa canvas`](#canvas-commands) | 20 | Autonomous UI screen reconstruction, shaders, and Sodu CI/CD |
 | [`raa channel`](#channel-commands) | 4 | Two-way mobile channels (Telegram, WhatsApp), cadence, and APK delivery |
-| [`raa cognitive`](#cognitive-commands) | 9 | Dual-context adversarial audit and exploit payoff simulation |
+| [`raa cognitive`](#cognitive-commands) | 2 | Dual-context adversarial audit specification and zero-context verification |
 | [`raa debloat`](#debloat-commands) | 3 | Subsystem commands |
 | [`raa device`](#device-commands) | 8 | ADB device management, USB hardware, and screen mirrors |
 | [`raa diff`](#diff-commands) | 4 | Binary, manifest, DEX, and permission differential comparison |
@@ -32,8 +32,7 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | [`raa graph`](#graph-commands) | 2 | AAIR dependency and cross-reference call graph querying |
 | [`raa mcp-mesh`](#mcp-mesh-commands) | 7 | Dynamic external MCP server connectors, health probes, and vault injection |
 | [`raa native`](#native-commands) | 4 | ELF shared library symbol extraction and ARM64 disassembly |
-| [`raa offensive`](#offensive-commands) | 10 | Offensive security operations, Yaklang playbooks, and benchmarks |
-| [`raa platform`](#platform-commands) | 7 | Multi-OS cross-platform target inspection (iOS, HarmonyOS, Linux) |
+| [`raa platform`](#platform-commands) | 8 | Multi-OS cross-platform target inspection (iOS, HarmonyOS, Linux) |
 | [`raa project`](#project-commands) | 3 | Workspace project creation, lifecycle and scope inspection |
 | [`raa react-native`](#react-native-commands) | 4 | React Native Hermes bytecode, bundle, and module inspection |
 | [`raa rebuild`](#rebuild-commands) | 6 | Patching, re-alignment, and v2/v3 APK signing block synthesis |
@@ -129,7 +128,7 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 
 ## Binary Commands
 
-**Group:** `raa binary` | **Total Commands:** 18
+**Group:** `raa binary` | **Total Commands:** 14
 
 | Command | Description |
 |---|---|
@@ -143,11 +142,7 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | `raa binary rizin-bridge` | Bridge Rizin / Cutter headless for CFG graph extraction and radare2 analysis. |
 | `raa binary ghidra-bridge` | Run Ghidra headless decompiler bridge with Java analysis scripts. |
 | `raa binary iot-extract` | Extract embedded IoT firmware partitions, OTA blobs, and BLE keys from APK. |
-| `raa binary lock-bypass` | Bypass lockscreen via ADB gesture/keyguard clearing. |
-| `raa binary lock-bruteforce` | Perform dictionary/brute-force ADB lockscreen PIN test. |
-| `raa binary ducky-payload` | Generate USB Rubber Ducky / BadUSB keystroke injection scripts for lockscreens. |
-| `raa binary gatekeeper-clear` | Clear Android Gatekeeper/Locksettings credentials (root ADB required). |
-| `raa binary xposed-hook` | Inject LSPosed / Xposed runtime hook to bypass KeyguardManager isDeviceLocked. |
+| `raa binary firmware-inspect` | Read-only inspection of MediaTek LK, Huawei UPDATE.APP, and oeminfo images. |
 | `raa binary nanobot-daemon` | Manage ultra-lightweight autonomous Nanobot background cron tasks. |
 | `raa binary nanobot-notify` | Dispatch real-time chat alert notifications via Nanobot integrations. |
 | `raa binary lastbook` | Query Lastbook air-gapped offline reversing cheat-sheets and specifications. |
@@ -192,19 +187,12 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 
 ## Cognitive Commands
 
-**Group:** `raa cognitive` | **Total Commands:** 9
+**Group:** `raa cognitive` | **Total Commands:** 2
 
 | Command | Description |
 |---|---|
 | `raa cognitive elephant-draft` | Draft full-context reversing specification using Elephant agent. |
 | `raa cognitive goldfish-review` | Execute zero-context adversarial audit on proposed findings. |
-| `raa cognitive adk-workflow` | Execute Google ADK Python state machine workflow with OpenTelemetry tracing. |
-| `raa cognitive strategy-select` | Select optimal cognitive reasoning paradigm (Fast ReAct, Plan-Solve, Debate). |
-| `raa cognitive iap-audit` | Audit In-App Purchase and monetization workflows for client-side bypasses. |
-| `raa cognitive exploit-payoff` | Simulate quantitative exploit economics matrix via QuantDinger. |
-| `raa cognitive exec-briefing` | Synthesize board-level executive risk summary and compliance impact. |
-| `raa cognitive whitepaper` | Synthesize academic-grade vulnerability research whitepaper via Dr. Claw. |
-| `raa cognitive haystack` | Query decompiled code repositories using Haystack hybrid RAG search. |
 
 ## Debloat Commands
 
@@ -398,23 +386,6 @@ Every CLI command is backed by the exact same capability registry and runtime mo
 | `raa native symbols` | Extract exported, imported, and JNI symbols from an ELF shared library. |
 | `raa native jni-map` | Correlate declared Java/Kotlin native methods to native library symbols. |
 | `raa native libraries` | Inventory native shared libraries (.so) across all supported ABIs. |
-
-## Offensive Commands
-
-**Group:** `raa offensive` | **Total Commands:** 10
-
-| Command | Description |
-|---|---|
-| `raa offensive yak-run` | Execute automated penetration testing playbooks via Yaklang HackSkills. |
-| `raa offensive mutate-403` | Perform deep HTTP 401/403 access control bypass mutations. |
-| `raa offensive computer-use` | Operate desktop GUI reversing tools via autonomous OS computer-use. |
-| `raa offensive frontier-mode` | Dynamically toggle between single-agent ReAct and multi-agent swarm paradigms. |
-| `raa offensive gatekeeper-prompt` | Generate OpenMausBot human-in-the-loop impact review and diff preview. |
-| `raa offensive exploit-verify` | Verify non-destructive exploit PoC chain and validate safety boundaries. |
-| `raa offensive skillnet-eval` | Evaluate agent skill competencies across SkillNet benchmark gym. |
-| `raa offensive skillpack` | Manage portable reverse engineering SkillPack distribution bundles. |
-| `raa offensive tamper-seal` | Generate SHA-256 tamper seal and CycloneDX 1.5 SBOM manifest for audit report. |
-| `raa offensive benchmark-v3` | Execute v3.0 production quality benchmark across all 322 tools. |
 
 ## Platform Commands
 

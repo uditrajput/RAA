@@ -45,8 +45,8 @@ flowchart TD
         T3["Subprocess Direct CLI (Typer / Rich)"]:::conn
     end
 
-    subgraph CorePlatform["3. RAA Core Platform v4.0"]
-        Runtime["Runtime Engine & Registry (377 Tools)"]:::core
+    subgraph CorePlatform["3. RAA Core Platform v4.0.1"]
+        Runtime["Runtime Engine & Registry (387 Tools)"]:::core
         Policy["Fail-Closed Policy Engine (Scopes)"]:::core
         Audit["Cryptographic SHA-256 Audit Trail"]:::core
         Tenancy["Tenancy & Token Budget Manager"]:::core
@@ -54,13 +54,13 @@ flowchart TD
 
     subgraph ProfileMatrix["4. Active Capability Profiles"]
         P1["minimal (12 tools)"]:::profiles
-        P2["core (230 tools)"]:::profiles
-        P3["dynamic (271 tools)"]:::profiles
-        P4["api (232 tools)"]:::profiles
-        P5["ui (231 tools)"]:::profiles
-        P6["admin (42 tools)"]:::profiles
-        P7["swarm (200 tools)"]:::profiles
-        P8["full (377 tools)"]:::profiles
+        P2["core (253 tools)"]:::profiles
+        P3["dynamic (290 tools)"]:::profiles
+        P4["api (265 tools)"]:::profiles
+        P5["ui (257 tools)"]:::profiles
+        P6["admin (28 tools)"]:::profiles
+        P7["swarm (226 tools)"]:::profiles
+        P8["full (387 tools)"]:::profiles
     end
 
     subgraph Engines["5. Reversing Engines & Sandboxes"]
@@ -260,13 +260,13 @@ RAA allows clients to filter tool exposure based on task context and LLM context
 | Profile Name | Tool Count | Optimal For | Highlights & Tools |
 | :--- | :---: | :--- | :--- |
 | **`minimal`** | **12** | Local / Small LLMs | `capabilities_get`, `project_create`, `artifact_ingest`, `manifest_get`, `doctor`. |
-| **`core`** | **230** | Default Static Analysis | All minimal tools + DEX disassembler, AST recoverer, WASM decompiler, toolchain manager, setup UI, and class search. |
-| **`dynamic`** | **271** | Live Target Testing | Core tools + Wireless ADB fleet & Wi-Fi gateway, Frida script injector, BLE GATT peripheral sniffer, virtual display crawler. |
-| **`api`** | **232** | Backend Reversing | Core tools + API endpoint crawler, semantic WAF mutator (403 bypass), OpenAPI 3.1 synthesizer, Postman exporter. |
-| **`ui`** | **231** | Living Canvas UI | Core tools + View hierarchy extractor, Google Stitch M3 Compose generator, Android TV Studio, Apple HIG doctor, liquid glass shaders. |
-| **`admin`** | **42** | DevOps & Forensics | Engine diagnostic runner, digital signature validator, audit hash-chain verifier, project backup & restore. |
-| **`swarm`** | **200** | Multi-Agent Meshes | Multi-agent paperclip governance, token budget meter, blackboard federated memory, self-evolving recipes, MetaGPT SOP pipeline. |
-| **`full`** | **377** | Complete Platform | **All 377 tools** across all operational domains simultaneously. |
+| **`core`** | **253** | Default Static Analysis | All minimal tools + DEX disassembler, AST recoverer, WASM decompiler, toolchain manager, setup UI, and class search. |
+| **`dynamic`** | **290** | Live Target Testing | Core tools + Wireless ADB fleet & Wi-Fi gateway, device settings, runtime compatibility pre-flight, Frida script injector, BLE GATT peripheral sniffer, virtual display crawler. |
+| **`api`** | **265** | Backend Reversing | Core tools + API endpoint crawler, native collection runner, semantic WAF mutator (403 bypass), OpenAPI 3.1 synthesizer, Postman exporter. |
+| **`ui`** | **257** | Living Canvas UI | Core tools + View hierarchy extractor, Google Stitch M3 Compose generator, Android TV Studio, Apple HIG doctor, liquid glass shaders. |
+| **`admin`** | **28** | DevOps & Forensics | Engine diagnostic runner, digital signature validator, audit hash-chain verifier, project backup & restore. |
+| **`swarm`** | **226** | Multi-Agent Meshes | Multi-agent paperclip governance, token budget meter, blackboard federated memory, self-evolving recipes, MetaGPT SOP pipeline. |
+| **`full`** | **387** | Complete Platform | **All 387 tools** across all operational domains simultaneously. |
 
 To launch with a specific profile, use the `--profile` CLI option or set `RAA_PROFILE=<profile>`.
 

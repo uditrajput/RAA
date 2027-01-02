@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="RELEASES.md"><img src="https://img.shields.io/badge/Release-v4.0.1_Production-00c853?style=for-the-badge&logo=github&logoColor=white" alt="Release: v4.0.1 Production"></a>
-  <a href="docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md"><img src="https://img.shields.io/badge/Total_Tools-392_Implemented-2979ff?style=for-the-badge&logo=wakatime&logoColor=white" alt="Total Tools: 392 Implemented"></a>
-  <a href="docs/CLI_REFERENCE.md"><img src="https://img.shields.io/badge/CLI_Commands-342_Commands-ff6d00?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI Commands: 342 Commands"></a>
+  <a href="docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md"><img src="https://img.shields.io/badge/Total_Tools-387_Implemented-2979ff?style=for-the-badge&logo=wakatime&logoColor=white" alt="Total Tools: 387 Implemented"></a>
+  <a href="docs/CLI_REFERENCE.md"><img src="https://img.shields.io/badge/CLI_Commands-337_Commands-ff6d00?style=for-the-badge&logo=gnubash&logoColor=white" alt="CLI Commands: 337 Commands"></a>
   <a href="#-verification--quality-gates"><img src="https://img.shields.io/badge/Tests-804_Passing_100%25-00e676?style=for-the-badge&logo=pytest&logoColor=white" alt="Tests: 804 Passing"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-aa00ff?style=for-the-badge&logo=open-source-initiative&logoColor=white" alt="License: MIT"></a>
 </p>
@@ -32,7 +32,7 @@
 <p align="center">
   <a href="#-overview"><strong>Overview</strong></a> •
   <a href="#-core-capabilities"><strong>Core Capabilities</strong></a> •
-  <a href="#-tool-registry-392-implemented-tools"><strong>392 Tools</strong></a> •
+  <a href="#-tool-registry-387-implemented-tools"><strong>387 Tools</strong></a> •
   <a href="#-specialized-ai-agents--skills"><strong>AI Agents & Skills</strong></a> •
   <a href="#-installation--configuration"><strong>Quickstart</strong></a> •
   <a href="#-frequently-asked-questions-qa"><strong>FAQ</strong></a> •
@@ -51,7 +51,7 @@ RAA ingests **APK**, **AAB** (Android App Bundle), **APKS**, **XAPK**, **IPA** (
 
 | Pillar | Capability | Description |
 | :--- | :--- | :--- |
-| 🤖 **Autonomous AI Agents** | **392 MCP Tools** | Native **Model Context Protocol** integration for Claude Code, Cursor, Antigravity, VS Code, and Codex with verification-gated skills, plus zero-download native Dalvik taint, verified secret scanning, Hermes `.hbc` decompilation, OSV/Play SDK auditing, HTTP template/fuzz scanning, TCP/TLS banner CVE auditing, Play/App Store compliance, and HTTPS OSINT/Web Search. |
+| 🤖 **Autonomous AI Agents** | **387 MCP Tools** | Native **Model Context Protocol** integration for Claude Code, Cursor, Antigravity, VS Code, and Codex with verification-gated skills, plus zero-download native Dalvik taint, verified secret scanning, Hermes `.hbc` decompilation, OSV/Play SDK auditing, HTTP template/fuzz scanning, TCP/TLS banner CVE auditing, Play/App Store compliance, and HTTPS OSINT/Web Search. |
 | 🔍 **Next-Gen Decompilation** | **Multi-Engine Core** | Tier-1 integration with JADX, Ghidra, Kuna Rust, RetDec LLVM, and smali bytecode analysis. |
 | 🎨 **Living Canvas** | **UI Modernization** | Automated view hierarchy extraction, visual grounding, and semantic synthesis into Jetpack Compose and React Native. |
 | 🌐 **API Intelligence** | **Spec Synthesis** | Network AST analysis, dynamic traffic interception with PII scrubbing, OpenAPI 3.1 & Postman v2.1 generation. |
@@ -121,31 +121,31 @@ flowchart LR
 
 ---
 
-## 🛠️ Tool Registry (392 Implemented Tools)
+## 🛠️ Tool Registry (387 Implemented Tools)
 
-RAA provides a structured registry of **392 tools** across **8 distinct capability profiles**, designed for flexible agent integration:
+RAA provides a structured registry of **387 tools** across **8 distinct capability profiles**, designed for flexible agent integration:
 
 <p align="center">
   <img src="https://img.shields.io/badge/Minimal-12_Tools-78909C?style=flat-square" alt="Minimal: 12">
-  <img src="https://img.shields.io/badge/Core-254_Tools-0288D1?style=flat-square" alt="Core: 254">
-  <img src="https://img.shields.io/badge/Dynamic-294_Tools-7B1FA2?style=flat-square" alt="Dynamic: 294">
-  <img src="https://img.shields.io/badge/API-266_Tools-E64A19?style=flat-square" alt="API: 266">
-  <img src="https://img.shields.io/badge/UI-258_Tools-FBC02D?style=flat-square" alt="UI: 258">
-  <img src="https://img.shields.io/badge/Admin-29_Tools-388E3C?style=flat-square" alt="Admin: 29">
-  <img src="https://img.shields.io/badge/Swarm-227_Tools-512DA8?style=flat-square" alt="Swarm: 227">
-  <img src="https://img.shields.io/badge/Full-392_Tools-D32F2F?style=flat-square" alt="Full: 392">
+  <img src="https://img.shields.io/badge/Core-253_Tools-0288D1?style=flat-square" alt="Core: 253">
+  <img src="https://img.shields.io/badge/Dynamic-290_Tools-7B1FA2?style=flat-square" alt="Dynamic: 290">
+  <img src="https://img.shields.io/badge/API-265_Tools-E64A19?style=flat-square" alt="API: 265">
+  <img src="https://img.shields.io/badge/UI-257_Tools-FBC02D?style=flat-square" alt="UI: 257">
+  <img src="https://img.shields.io/badge/Admin-28_Tools-388E3C?style=flat-square" alt="Admin: 28">
+  <img src="https://img.shields.io/badge/Swarm-226_Tools-512DA8?style=flat-square" alt="Swarm: 226">
+  <img src="https://img.shields.io/badge/Full-387_Tools-D32F2F?style=flat-square" alt="Full: 387">
 </p>
 
 | Profile | Tool Count | Primary Use Case & Recommended Agents |
 | :--- | :---: | :--- |
 | **`minimal`** | **12** | Fast artifact ingestion, manifest triage, and high-level metadata extraction for local or lightweight LLMs. |
-| **`core`** | **254** | Static analysis, DeDex native DEX engine, native SQLite FTS5/BM25 source search, cross-harness session handoffs, action approval queue, Dalvik taint, verified secret scanning, Hermes `.hbc` decompiler, OSV/Play SDK & Store compliance audits, `.raatrace` bundles, SQLite experiment ledger, workflow rigor gates, skill validator, and host doctor. |
-| **`dynamic`** | **294** | Core tools + Wireless ADB gateway, VirtualDisplay runner, mobile GUI crawler, computer-use operator, and ADB fleet. |
-| **`api`** | **266** | Core tools + Native Postman v2.1 collection runner, HTTP template scanner, HTTP replay/fuzzer, HAR-to-OpenAPI & multi-language client synthesis (`python`/`typescript`/`go`/`kotlin`), TCP/TLS banner CVE audit, DoH/RDAP/CT-log OSINT, Web Search, and Threat Intel. |
-| **`ui`** | **258** | Core tools + Compact `@eN` UI snapshots, Multimodal GUI crawler, Compose modernization, Android TV 10-foot Studio, visual diff, and shaders. |
-| **`admin`** | **29** | Zero-trust MCP gateway configurator, Host Doctor, Bug Bounty formatter, engine verification, CycloneDX SBOM, and benchmarks. |
-| **`swarm`** | **227** | Multi-agent collaborative swarm governance, token budgeting, blackboard coordination, and self-evolving recipes. |
-| **`full`** | **392** | Complete, unrestricted superset of all registered capabilities for frontier reasoning agents. |
+| **`core`** | **253** | Static analysis, DeDex native DEX engine, native SQLite FTS5/BM25 source search, cross-harness session handoffs, action approval queue, Dalvik taint, verified secret scanning, Hermes `.hbc` decompiler, IPA provisioning/entitlements inspection, read-only firmware container inspection (MTK LK, Huawei UPDATE.APP, oeminfo), OSV/Play SDK & Store compliance audits, `.raatrace` bundles, SQLite experiment ledger, workflow rigor gates, skill validator, and host doctor. |
+| **`dynamic`** | **290** | Core tools + Wireless ADB gateway, hidden settings editor with undo snapshots, privilege-tier probe, app freeze/suspend, split-APK backup, runtime compatibility pre-flight check, VirtualDisplay runner, hierarchy-driven mobile GUI crawler, and ADB fleet. |
+| **`api`** | **265** | Core tools + Native API collection runner, HTTP template scanner, HTTP replay/fuzzer, HAR-to-OpenAPI & multi-language client synthesis (`python`/`typescript`/`go`/`kotlin`), TCP/TLS banner CVE audit, DoH/RDAP/CT-log OSINT, Web Search, and Threat Intel. |
+| **`ui`** | **257** | Core tools + Compact `@eN` UI snapshots, Multimodal GUI crawler, Compose modernization, Android TV 10-foot Studio, visual diff, and shaders. |
+| **`admin`** | **28** | Zero-trust MCP gateway configurator, Host Doctor, Bug Bounty formatter, engine verification, CycloneDX SBOM, and benchmarks. |
+| **`swarm`** | **226** | Multi-agent collaborative swarm governance, token budgeting, blackboard coordination, and self-evolving recipes. |
+| **`full`** | **387** | Complete, unrestricted superset of all registered capabilities for frontier reasoning agents. |
 
 > [!NOTE]
 > Individual MCP tool schemas, profiles, scopes, and CLI equivalents are maintained separately in **[`docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md`](docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md)**, **[`docs/refinement/RAA_TOOL_INVENTORY.md`](docs/refinement/RAA_TOOL_INVENTORY.md)**, and **[`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md)**.
@@ -328,7 +328,7 @@ flowchart LR
     end
 
     subgraph RAA["🛡️ RAA Analysis Engine Core"]
-        REG["⚡ 413 Implemented Tools<br/><b>8 Capability Profiles • 806 Passing Tests</b>"]
+        REG["⚡ 387 Implemented Tools<br/><b>8 Capability Profiles</b>"]
     end
 
     CD ==> MCP_STDIO
@@ -488,7 +488,7 @@ Connect using standard SSE URL: `http://<server-ip>:8765/sse`
 ### 4. 🐳 When is Docker Required?
 
 > [!NOTE]
-> **Docker is 100% OPTIONAL for typical RAA workflows.** All 413 core static analysis, decompilation, UI reconstruction, and API synthesis tools run in pure Python without Docker.
+> **Docker is 100% OPTIONAL for typical RAA workflows.** All 387 core static analysis, decompilation, UI reconstruction, and API synthesis tools run in pure Python without Docker.
 
 ```mermaid
 flowchart TB
@@ -630,7 +630,7 @@ RAA is a universal application reversing platform supporting:
 <summary><strong>3. How does RAA connect with AI Coding Agents (Claude Code, Cursor, Antigravity, VS Code)?</strong></summary>
 <br>
 
-RAA natively implements the **Model Context Protocol (MCP)** specification. You can run RAA as a local MCP server over standard input/output (`stdio`) or as a networked background server over Streamable HTTP (`FastMCP`). AI agents discover all 377 registered tools with their complete JSON Schema inputs and execute end-to-end reversing, security audits, and UI reconstruction autonomously.
+RAA natively implements the **Model Context Protocol (MCP)** specification. You can run RAA as a local MCP server over standard input/output (`stdio`) or as a networked background server over Streamable HTTP (`FastMCP`). AI agents discover all 387 registered tools with their complete JSON Schema inputs and execute end-to-end reversing, security audits, and UI reconstruction autonomously.
 
 </details>
 
@@ -656,13 +656,13 @@ RAA enforces a **fail-closed security policy engine**. Potentially hazardous ope
 
 RAA uses capability profiles to tailor tool exposure to specific agents and contexts:
 - <code>minimal</code> (12 tools): Essential triage and summary tools for lightweight models.
-- <code>core</code> (232 tools): Static analysis, source inspection, frameworks, toolchain manager, setup wizard, UAD debloat & offensive triage.
-- <code>dynamic</code> (273 tools): Runtime ADB, Wireless Wi-Fi gateway, Frida instrumentation, computer-use GUI & live network interception.
-- <code>api</code> (234 tools): API reverse-engineering, spec synthesis, and threat intelligence.
-- <code>ui</code> (233 tools): View hierarchy extraction, visual grounding, Compose/React reconstruction, Android TV Studio & shaders.
-- <code>admin</code> (42 tools): Cryptographic audit verification, doctor, SBOM, ZTNA gateways & tamper seals.
-- <code>swarm</code> (202 tools): Multi-agent swarm governance, token budgeting, blackboard, self-evolving recipes & SOP execution.
-- <code>full</code> (413 tools): Complete, unrestricted tool catalog for frontier models.
+- <code>core</code> (253 tools): Static analysis, source inspection, frameworks, toolchain manager, setup wizard, UAD debloat & security triage.
+- <code>dynamic</code> (290 tools): Runtime ADB, Wireless Wi-Fi gateway, device settings, runtime compatibility pre-flight, Frida instrumentation & live network interception.
+- <code>api</code> (265 tools): API reverse-engineering, spec synthesis, collection runner, and threat intelligence.
+- <code>ui</code> (257 tools): View hierarchy extraction, visual grounding, Compose/React reconstruction, Android TV Studio & shaders.
+- <code>admin</code> (28 tools): Cryptographic audit verification, doctor, SBOM, and ZTNA gateways.
+- <code>swarm</code> (226 tools): Multi-agent swarm governance, token budgeting, blackboard, self-evolving recipes & SOP execution.
+- <code>full</code> (387 tools): Complete, unrestricted tool catalog for frontier models.
 
 </details>
 
@@ -712,8 +712,8 @@ All in-depth architectural guides, full capability matrices, CLI references, and
 | Category | Document | Description |
 | :--- | :--- | :--- |
 | 📖 **Portal** | **[Documentation Hub](docs/README.md)** | Central navigation portal for the entire RAA knowledge base. |
-| 💻 **CLI** | **[Complete CLI Reference Guide](docs/CLI_REFERENCE.md)** | Exhaustive reference of all **366 CLI commands** across RAA subcommand groups. |
-| 🛠️ **Tools** | **[Tools Integration & Test Scenarios](docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md)** | Complete matrix of all **413 tools**, profiles, requirements, and test scenarios. |
+| 💻 **CLI** | **[Complete CLI Reference Guide](docs/CLI_REFERENCE.md)** | Exhaustive reference of all **337 CLI commands** across RAA subcommand groups. |
+| 🛠️ **Tools** | **[Tools Integration & Test Scenarios](docs/TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md)** | Complete matrix of all **387 tools**, profiles, requirements, and test scenarios. |
 | 📦 **Releases** | **[Release History & Changelog](RELEASES.md)** | Comprehensive release notes and version progression through **v4.0.0 Production**. |
 | 📋 **Milestone** | **[v4.0.0 Production Notes](releases/RELEASE_v4.0.0.md)** | Announcement of self-evolving skills, Setup UI, Mobile Agent, MCP Mesh, Wireless Gateway & Android TV Studio. |
 | 🏛️ **Architecture** | **[System Architecture](docs/ARCHITECTURE.md)** | Subsystem topology, single-core runtime flow, and multi-platform adapters. |

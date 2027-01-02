@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 from typing import Any
 
 
@@ -49,7 +48,9 @@ def _is_loopback_blocked() -> bool:
 
 def ensure_sandbox_compatibility() -> None:
     """Ensure asyncio and socketpair work on Windows even in network-restricted sandboxes."""
-    if sys.platform != "win32":
+    import platform
+
+    if platform.system() != "Windows":
         return
 
     if not _is_loopback_blocked():
@@ -74,4 +75,4 @@ def ensure_sandbox_compatibility() -> None:
     ) -> tuple[_DummyLoopbackSocket, _DummyLoopbackSocket]:
         return _DummyLoopbackSocket(), _DummyLoopbackSocket()
 
-    socket.socketpair = _safe_socketpair  # type: ignore[assignment]
+    setattr(socket, "socketpair", _safe_socketpair)  # noqa: B010

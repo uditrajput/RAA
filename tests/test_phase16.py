@@ -117,30 +117,6 @@ async def test_elephant_goldfish_adversarial_audit(runtime: Runtime, project_id:
     assert goldfish_refuted.data["adversarial_verdict"] == "refuted"
 
 
-# 8. Haystack Code RAG Search Pipeline
-async def test_rag_haystack_query(runtime: Runtime, project_id: str) -> None:
-    # Index source files
-    code_files = {
-        "com/target/crypto/AESCipher.java": "public class AESCipher { private static final String CIPHER = 'AES/CBC/PKCS7Padding'; }",
-        "com/target/network/ApiGateway.java": "public class ApiGateway { private static final String BASE_URL = 'https://api.target.com/v1'; }",
-        "com/target/auth/TokenStorage.java": "public class TokenStorage { public void saveBearerToken(String token) { SharedPreferences.Editor e; } }",
-    }
-
-    res = await runtime.invoke(
-        "rag_haystack_query",
-        {
-            "project_id": project_id,
-            "query": "AES/CBC/PKCS7Padding cipher",
-            "top_k": 3,
-            "index_documents": code_files,
-        },
-    )
-    data = res.data
-    assert data["total_matches"] >= 1
-    assert data["results"][0]["doc_id"] == "com/target/crypto/AESCipher.java"
-    assert data["results"][0]["score"] > 0.0
-
-
 # 9. Tool Registry and Profile Invariants for Phase 16
 def test_phase16_tool_registry_and_profiles(runtime: Runtime) -> None:
     assert runtime.registry.count() >= 262
@@ -190,11 +166,3 @@ def test_phase16_cli_commands() -> None:
     )
     assert res2.exit_code == 0
     assert "confirmed" in res2.output.lower()
-
-    # 9. CLI haystack
-    res9 = runner.invoke(
-        app,
-        ["cognitive", "haystack", "-p", project_id, "-q", "AES encryption"],
-    )
-    assert res9.exit_code == 0
-    assert "haystack" in res9.output.lower()

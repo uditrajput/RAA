@@ -23,6 +23,8 @@ def inspect_host_capabilities(workspace_root: Path) -> dict[str, Any]:
 
     binaries = ("adb", "docker", "java", "git", "python")
     detected_binaries = {b: shutil.which(b) for b in binaries}
+    ios_binaries = ("swift", "usbmuxd", "idevice_id", "xtool")
+    detected_ios_binaries = {b: shutil.which(b) for b in ios_binaries}
 
     sys_name = platform.system().lower()
     kvm_available = sys_name == "linux" and Path("/dev/kvm").exists()
@@ -50,6 +52,13 @@ def inspect_host_capabilities(workspace_root: Path) -> dict[str, Any]:
             "ok": detected_binaries["docker"] is not None,
             "detail": detected_binaries["docker"] or "Not found in PATH (optional)",
         },
+        {
+            "name": "ios_toolchain_ready",
+            "ok": any(detected_ios_binaries.values()),
+            "detail": ", ".join(
+                f"{k}={'ok' if v else 'missing'}" for k, v in detected_ios_binaries.items()
+            ),
+        },
     ]
 
     return {
@@ -62,6 +71,7 @@ def inspect_host_capabilities(workspace_root: Path) -> dict[str, Any]:
         "kvm_available": kvm_available,
         "wsl_available": wsl_present,
         "detected_binaries": detected_binaries,
+        "ios_binaries": detected_ios_binaries,
         "checks": checks,
         "core_ready": sys.version_info >= (3, 11) and free_gb >= 0.25,
     }

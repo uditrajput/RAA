@@ -1073,17 +1073,18 @@ class McpMeshService:
                 f"Failed to launch MCP server '{name}' ({parts[0]}): {exc}",
                 hint="Verify the executable path, permissions, and transport configuration.",
             ) from exc
-        assert proc.stdin is not None and proc.stdout is not None
+        stdin = proc.stdin
+        stdout = proc.stdout
+        if stdin is None or stdout is None:
+            raise EngineUnavailableError(f"MCP server '{name}' did not attach stdio pipes.")
 
         async def _send(msg: dict[str, Any]) -> None:
-            assert proc.stdin is not None
-            proc.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
-            await proc.stdin.drain()
+            stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
+            await stdin.drain()
 
         async def _recv_id(req_id: int) -> dict[str, Any]:
-            assert proc.stdout is not None
             while True:
-                line = await proc.stdout.readline()
+                line = await stdout.readline()
                 if not line:
                     err = ""
                     if proc.stderr is not None:

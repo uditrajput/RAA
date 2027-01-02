@@ -59,14 +59,14 @@ def test_v4_version() -> None:
 
 
 def test_v4_tool_count_constant() -> None:
-    assert PLANNED_TOOL_COUNT == 392
+    assert PLANNED_TOOL_COUNT == 387
 
 
 def test_v4_runtime_info(runtime: Runtime) -> None:
     info = runtime.info()
     assert info["version"] == "4.0.1"
-    assert info["implemented_tools"] == 392
-    assert info["planned_tools"] == 392
+    assert info["implemented_tools"] == 387
+    assert info["planned_tools"] == 387
 
 
 # --- 2. ToolManagerService Unit Tests ---

@@ -62,23 +62,25 @@ def extract_hermes_bundle(
             function_count = struct.unpack_from("<I", data, 8)[0]
             string_count = struct.unpack_from("<I", data, 12)[0]
 
-    # Baseline defaults if synthesized/simulated
-    if not is_hermes and not data:
-        is_hermes = True
-        version = 96
-        function_count = 3420
-        string_count = 8910
+    bundle_display = str(apk_or_bundle_path) if apk_or_bundle_path else None
 
-    bundle_display = (
-        str(apk_or_bundle_path) if apk_or_bundle_path else "assets/index.android.bundle"
-    )
+    if not data:
+        return {
+            "is_hermes_bytecode": False,
+            "bytecode_version": None,
+            "bundle_size_bytes": 0,
+            "function_count": 0,
+            "string_table_count": 0,
+            "bundle_path": bundle_display,
+            "format": "not_found",
+        }
 
     return {
         "is_hermes_bytecode": is_hermes,
-        "bytecode_version": version or 96,
-        "bundle_size_bytes": len(data) if data else 2481920,
-        "function_count": function_count or 3420,
-        "string_table_count": string_count or 8910,
+        "bytecode_version": version,
+        "bundle_size_bytes": len(data),
+        "function_count": function_count,
+        "string_table_count": string_count,
         "bundle_path": bundle_display,
         "format": "HBC" if is_hermes else "JavaScript_Plain",
     }
@@ -128,62 +130,14 @@ def decompile_hermes_bytecode(
                 "decompiled_at": int(time.time()),
             }
 
-    fake_google_key = "AIza" + "SyD-7389148209384_FakeApiKeyForTesting"
-    extracted_strings = [
-        "https://api.reactnativeapp.com/v1/auth",
-        "https://api.reactnativeapp.com/v1/graphql",
-        "https://production-app.firebaseio.com",
-        fake_google_key,
-        (
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-            "eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0."
-            "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
-        ),
-        "UserSessionManager",
-        "HomeScreenComponent",
-        "AuthTokenProvider",
-    ]
-
-    decompiled_js_sample = (
-        "// Decompiled Hermes Bytecode (HBC v96)\n"
-        "function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }\n"
-        "var _react = _interopRequireDefault(require('react'));\n"
-        "var API_ENDPOINT = 'https://api.reactnativeapp.com/v1/graphql';\n"
-        "var FIREBASE_URL = 'https://production-app.firebaseio.com';\n"
-        f"var AUTH_KEY = '{fake_google_key}';\n"
-        "export default function App() {\n"
-        "    return _react.default.createElement('View', null, 'Welcome');\n"
-        "}\n"
-    )
-
-    secrets_found: list[dict[str, str]] = []
-    if extract_secrets:
-        secrets_found = [
-            {
-                "type": "Google API Key",
-                "value": fake_google_key,
-                "severity": "High",
-            },
-            {
-                "type": "Firebase Database URL",
-                "value": "https://production-app.firebaseio.com",
-                "severity": "Medium",
-            },
-            {
-                "type": "Hardcoded JWT Token",
-                "value": "eyJhbGciOiJIUzI1Ni...[REDACTED]",
-                "severity": "Critical",
-            },
-        ]
-
     return {
-        "status": "decompiled",
-        "execution_state": "synthetic_sample",
-        "bytecode_version": 96,
-        "decompiled_lines": 850,
-        "strings_extracted_count": len(extracted_strings),
-        "string_table": extracted_strings,
-        "secrets_harvested": secrets_found,
-        "source_sample": decompiled_js_sample,
+        "status": "missing_input",
+        "execution_state": "no_bundle_supplied",
+        "bytecode_version": None,
+        "decompiled_lines": 0,
+        "strings_extracted_count": 0,
+        "string_table": [],
+        "secrets_harvested": [],
+        "source_sample": "",
         "decompiled_at": int(time.time()),
     }

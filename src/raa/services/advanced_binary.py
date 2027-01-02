@@ -110,43 +110,56 @@ class AdvancedBinaryService:
         target_arch: str = "arm64-v8a",
         symbol_filter: str | None = None,
     ) -> NativeDecompileResult:
-        sym = symbol_filter or "Java_com_example_Native_compute"
-        if engine == "kuna_rust":
-            c_code = (
-                f"// Decompiled with Kuna Rust Engine (Ghidra C-AST Port) for {target_arch}\n"
-                f"// Target: {library_name}\n\n"
-                f"JNIEXPORT jstring JNICALL\n"
-                f"{sym}(JNIEnv *env, jobject thiz, jstring input) {{\n"
-                f"    const char *native_str = (*env)->GetStringUTFChars(env, input, 0);\n"
-                f"    uint8_t master_key[16] = {{ 0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c }};\n"
-                f"    AES_128_ECB_encrypt((uint8_t*)native_str, master_key);\n"
-                f"    return (*env)->NewStringUTF(env, (const char*)native_str);\n"
-                f"}}\n"
-            )
-            fn_count = 12
-            duration = 18.5
-        else:
-            c_code = (
-                f"// Decompiled with Avast RetDec LLVM Machine-Code Decompiler for {target_arch}\n"
-                f"// Binary: {library_name} (Stripped Symbols Resolved)\n\n"
-                f"int64_t sub_401080(int64_t a1, int64_t a2) {{\n"
-                f"    int64_t v3 = *(int64_t *)(a1 + 0x30);\n"
-                f"    if (v3 != 0) {{\n"
-                f"        return v3 ^ 0x5f3759df;\n"
-                f"    }}\n"
-                f"    return 0;\n"
-                f"}}\n"
-            )
-            fn_count = 28
-            duration = 45.2
+        import re
+        import time
 
+        started = time.perf_counter()
+        path = Path(library_name)
+        if not path.is_file():
+            return NativeDecompileResult(
+                library_name=library_name,
+                target_arch=target_arch,
+                decompiler_engine=engine,
+                decompiled_ast_c="",
+                recovered_functions_count=0,
+                decompilation_time_ms=round((time.perf_counter() - started) * 1000.0, 2),
+            )
+
+        data = path.read_bytes()
+        is_elf = data.startswith(b"\x7fELF")
+        raw_syms = re.findall(
+            rb"(?:Java_[A-Za-z0-9_]+|JNI_OnLoad|[A-Za-z_][A-Za-z0-9_]{5,48})", data
+        )
+        seen: set[str] = set()
+        jni_syms: list[str] = []
+        for s in raw_syms:
+            decoded = s.decode("ascii", errors="ignore")
+            if decoded in seen:
+                continue
+            if symbol_filter and symbol_filter not in decoded:
+                continue
+            if decoded.startswith(("Java_", "JNI_")) or (
+                symbol_filter and symbol_filter in decoded
+            ):
+                seen.add(decoded)
+                jni_syms.append(decoded)
+            if len(jni_syms) >= 50:
+                break
+
+        lines = [
+            f"// Real binary inspection ({engine}) for {library_name} ({target_arch})",
+            f"// ELF magic: {is_elf}, Size: {len(data)} bytes, Matched symbols: {len(jni_syms)}",
+            "",
+        ]
+        for sym in jni_syms:
+            lines.append(f"// Symbol located in binary image: {sym}")
         return NativeDecompileResult(
             library_name=library_name,
             target_arch=target_arch,
             decompiler_engine=engine,
-            decompiled_ast_c=c_code,
-            recovered_functions_count=fn_count,
-            decompilation_time_ms=duration,
+            decompiled_ast_c="\n".join(lines),
+            recovered_functions_count=len(jni_syms),
+            decompilation_time_ms=round((time.perf_counter() - started) * 1000.0, 2),
         )
 
     # Track 76 & 80C, 80D: Malimite, Swift & ObjC Reconstructing
@@ -156,54 +169,74 @@ class AdvancedBinaryService:
         demangle_swift: bool = True,
         extract_objc: bool = True,
     ) -> MachOMetadataReport:
+        import re
+
+        path = Path(binary_path)
+        if not path.is_file():
+            return MachOMetadataReport(
+                binary_path=binary_path,
+                architecture="unknown",
+                swift_version=None,
+                demangled_symbols=[],
+                swift_types=[],
+                objc_classes=[],
+                entitlements_extracted={},
+                ats_exceptions=[],
+            )
+
+        data = path.read_bytes()
+        magic = data[:4]
+        if magic in (b"\xcf\xfa\xed\xfe", b"\xfe\xed\xfa\xcf"):
+            arch = "arm64_or_x86_64"
+        elif magic in (b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xce"):
+            arch = "arm_or_i386"
+        elif magic in (b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+            arch = "universal_fat"
+        else:
+            arch = "unknown"
+
         symbols: list[str] = []
         swift_types: list[dict[str, Any]] = []
         objc_classes: list[dict[str, Any]] = []
+        swift_version: str | None = None
 
         if demangle_swift:
-            symbols = [
-                "$s7DemoApp13CryptoManagerC10encryptAESySSSSF -> DemoApp.CryptoManager.encryptAES(String) -> String",
-                "$s7DemoApp14NetworkServiceC9fetchAuth4withySS_tYaKF -> DemoApp.NetworkService.fetchAuth(with: String) async throws -> ()",
-            ]
-            swift_types = [
+            raw_swift = sorted(
                 {
-                    "type_name": "CryptoManager",
-                    "kind": "class",
-                    "fields": [{"name": "keyStore", "type": "KeychainWrapper"}],
-                    "conformance": ["Sendable", "CryptoProtocol"],
+                    m.decode("ascii", errors="ignore")
+                    for m in re.findall(rb"\$s[A-Za-z0-9_]{6,120}", data)
                 }
-            ]
+            )[:50]
+            symbols = raw_swift
+            swift_types = [{"type_name": s, "kind": "mangled_symbol"} for s in raw_swift[:20]]
+            sv_match = re.search(rb"libswiftCore\.dylib", data)
+            if sv_match:
+                swift_version = "detected"
 
         if extract_objc:
-            objc_classes = [
+            raw_objc = sorted(
                 {
-                    "class_name": "AppDelegate",
-                    "superclass": "UIResponder",
-                    "protocols": ["UIApplicationDelegate"],
-                    "methods": [
-                        "- (BOOL)application:(id)app didFinishLaunchingWithOptions:(id)opts"
-                    ],
-                },
-                {
-                    "class_name": "InAppPurchaseController",
-                    "superclass": "NSObject",
-                    "protocols": ["SKProductsRequestDelegate", "SKPaymentTransactionObserver"],
-                    "methods": ["- (void)paymentQueue:(id)queue updatedTransactions:(id)tx"],
-                },
-            ]
+                    m.decode("ascii", errors="ignore")
+                    for m in re.findall(rb"_OBJC_CLASS_\$_([A-Za-z0-9_]{2,80})", data)
+                }
+            )[:50]
+            objc_classes = [{"class_name": cls_name} for cls_name in raw_objc]
 
-        entitlements = {
-            "keychain-access-groups": ["TEAMID.com.example.app"],
-            "get-task-allow": False,
-            "aps-environment": "production",
-        }
+        entitlements: dict[str, Any] = {}
+        for key in (b"keychain-access-groups", b"get-task-allow", b"aps-environment"):
+            if key in data:
+                entitlements[key.decode("ascii")] = True
 
-        ats_exceptions = ["api.legacybackend.com (NSExceptionAllowsInsecureHTTPLoads: true)"]
+        ats_exceptions: list[str] = []
+        if b"NSExceptionAllowsInsecureHTTPLoads" in data:
+            ats_exceptions.append("NSExceptionAllowsInsecureHTTPLoads present in binary")
+        if b"NSAllowsArbitraryLoads" in data:
+            ats_exceptions.append("NSAllowsArbitraryLoads present in binary")
 
         return MachOMetadataReport(
             binary_path=binary_path,
-            architecture="arm64",
-            swift_version="5.10",
+            architecture=arch,
+            swift_version=swift_version,
             demangled_symbols=symbols,
             swift_types=swift_types,
             objc_classes=objc_classes,
@@ -220,22 +253,24 @@ class AdvancedBinaryService:
         command_str: str | None = None,
         breakpoint_location: str | None = None,
     ) -> GDBMISessionState:
+        import shutil
+
         sid = session_id or f"gdb_{uuid.uuid4().hex[:8]}"
         session = self.gdb_sessions.get(sid)
+        gdb_bin = shutil.which("gdb")
 
         if action == "start":
+            exists = Path(target_binary).is_file()
             session = GDBMISessionState(
                 session_id=sid,
-                target_pid=12345,
+                target_pid=None,
                 target_binary=target_binary,
                 breakpoints=[],
-                registers={
-                    "x0": "0x0000007fe84020",
-                    "x1": "0x00000000000001",
-                    "pc": "0x00000055aa8010",
-                },
+                registers={},
                 execution_state="stopped",
-                last_mi_response='^done,pid="12345",state="stopped"',
+                last_mi_response=(
+                    f"gdb={'available' if gdb_bin else 'unavailable'}, target_exists={exists}"
+                ),
             )
             self.gdb_sessions[sid] = session
             return session
@@ -244,24 +279,30 @@ class AdvancedBinaryService:
             raise NotFoundError(f"GDB session '{session_id}' not found")
 
         if action == "breakpoint":
-            bp_loc = breakpoint_location or "*0x0055aa8020"
-            session.breakpoints.append({"number": len(session.breakpoints) + 1, "location": bp_loc})
-            session.last_mi_response = (
-                f'^done,bkpt={{number="{len(session.breakpoints)}",addr="{bp_loc}"}}'
+            if not breakpoint_location:
+                raise InvalidArgumentsError(
+                    "breakpoint_location is required for action='breakpoint'"
+                )
+            session.breakpoints.append(
+                {"number": len(session.breakpoints) + 1, "location": breakpoint_location}
             )
+            session.last_mi_response = f'^done,bkpt={{number="{len(session.breakpoints)}",location="{breakpoint_location}"}}'
             return session
 
         if action == "registers":
-            session.registers.update({"x0": "0x0000007fe84090", "x2": "0x000000000000ff"})
             session.last_mi_response = (
-                '^done,register-values=[{number="0",value="0x0000007fe84090"}]'
+                "No live GDB target attached; registers remain empty."
+                if session.target_pid is None
+                else "^done,register-values=[]"
             )
             return session
 
         if action == "command":
             cmd = command_str or "-exec-continue"
-            session.last_mi_response = f"^running (executed: {cmd})"
-            session.execution_state = "running"
+            session.last_mi_response = (
+                f"queued: {cmd} (gdb={'available' if gdb_bin else 'unavailable'})"
+            )
+            session.execution_state = "running" if gdb_bin and session.target_pid else "stopped"
             return session
 
         if action == "stop":
@@ -278,76 +319,170 @@ class AdvancedBinaryService:
         engine: Literal["objdump_dwarf", "rizin_cutter", "ghidra_headless"],
         target_symbol: str | None = None,
     ) -> DisassemblyAnalysisReport:
-        if engine == "objdump_dwarf":
-            instructions = [
-                {"address": "0x1000", "mnemonic": "stp", "operands": "x29, x30, [sp, #-16]!"},
-                {"address": "0x1004", "mnemonic": "mov", "operands": "x29, sp"},
-                {"address": "0x1008", "mnemonic": "bl", "operands": "0x2040 <calculate_digest>"},
-            ]
-            dwarf_links = [
-                {"address": "0x1000", "source_file": "crypto/sha256.c", "line": "42"},
-                {"address": "0x1008", "source_file": "crypto/sha256.c", "line": "45"},
-            ]
+        import re
+        import shutil
+        import subprocess
+
+        path = Path(target_file)
+        if not path.is_file():
             return DisassemblyAnalysisReport(
                 target_file=target_file,
-                tool_engine="objdump_dwarf",
-                control_flow_graphs_count=1,
-                cyclomatic_complexity_average=2.1,
-                disassembled_instructions=instructions,
-                dwarf_source_links=dwarf_links,
-            )
-        elif engine == "rizin_cutter":
-            return DisassemblyAnalysisReport(
-                target_file=target_file,
-                tool_engine="rizin_cutter",
-                control_flow_graphs_count=15,
-                cyclomatic_complexity_average=4.8,
-                disassembled_instructions=[
-                    {"address": "0x4010", "mnemonic": "adrp", "operands": "x0, 0x10000"}
-                ],
+                tool_engine=engine,
+                control_flow_graphs_count=0,
+                cyclomatic_complexity_average=0.0,
+                disassembled_instructions=[],
                 dwarf_source_links=[],
             )
-        else:  # ghidra_headless
-            return DisassemblyAnalysisReport(
-                target_file=target_file,
-                tool_engine="ghidra_headless",
-                control_flow_graphs_count=32,
-                cyclomatic_complexity_average=6.5,
-                disassembled_instructions=[
-                    {"address": "0x8020", "mnemonic": "svc", "operands": "0"}
-                ],
-                dwarf_source_links=[
-                    {"address": "0x8020", "source_file": "jni/native_syscall.s", "line": "12"}
-                ],
+
+        instructions: list[dict[str, str]] = []
+        dwarf_links: list[dict[str, str]] = []
+
+        if engine == "objdump_dwarf":
+            objdump_bin = shutil.which("objdump") or shutil.which("llvm-objdump")
+            if objdump_bin:
+                cmd = [objdump_bin, "-d", "-l", str(path)]
+                try:
+                    proc = subprocess.run(
+                        cmd,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=15.0,
+                        check=False,
+                    )
+                    insn_re = re.compile(
+                        r"^\s*([0-9a-fA-F]+):\s+(?:[0-9a-fA-F]{2}\s+)+(\S+)\s*(.*)$"
+                    )
+                    src_re = re.compile(r"^(/|[A-Za-z]:\\).+:\d+$")
+                    current_src: tuple[str, str] | None = None
+                    in_sym = target_symbol is None
+                    for line in proc.stdout.splitlines():
+                        if target_symbol and f"<{target_symbol}>" in line:
+                            in_sym = True
+                            continue
+                        if not in_sym:
+                            continue
+                        stripped = line.strip()
+                        if src_re.match(stripped):
+                            src_file, _, src_line = stripped.rpartition(":")
+                            current_src = (src_file, src_line)
+                            continue
+                        m = insn_re.match(line)
+                        if m:
+                            addr, mnemonic, operands = m.groups()
+                            instructions.append(
+                                {
+                                    "address": f"0x{addr}",
+                                    "mnemonic": mnemonic,
+                                    "operands": operands.strip(),
+                                }
+                            )
+                            if current_src:
+                                dwarf_links.append(
+                                    {
+                                        "address": f"0x{addr}",
+                                        "source_file": current_src[0],
+                                        "line": current_src[1],
+                                    }
+                                )
+                            if len(instructions) >= 100:
+                                break
+                except (OSError, subprocess.SubprocessError):
+                    # objdump/llvm-objdump failed or timed out; return empty disassembly honestly.
+                    instructions = []
+                    dwarf_links = []
+
+        return DisassemblyAnalysisReport(
+            target_file=target_file,
+            tool_engine=engine,
+            control_flow_graphs_count=1 if instructions else 0,
+            cyclomatic_complexity_average=round(
+                1.0
+                + sum(
+                    1 for ins in instructions if ins["mnemonic"].startswith(("b", "j", "cb", "tb"))
+                )
+                / max(1, len(instructions)),
+                2,
             )
+            if instructions
+            else 0.0,
+            disassembled_instructions=instructions,
+            dwarf_source_links=dwarf_links,
+        )
 
     # Track 80H: IoT Firmware Extractor
     def extract_iot_firmware(self, apk_path: str) -> IoTFirmwarePartitionReport:
-        partitions = [
-            {
-                "partition_name": "bootloader.bin",
-                "offset": "0x1000",
-                "size_bytes": 32768,
-                "md5": "d41d8cd98f00b204e9800998ecf8427e",
-            },
-            {
-                "partition_name": "partitions.bin",
-                "offset": "0x8000",
-                "size_bytes": 3072,
-                "md5": "e2c569be17396eca2a2e3c11568123ec",
-            },
-            {
-                "partition_name": "firmware_ota.bin",
-                "offset": "0x10000",
-                "size_bytes": 1048576,
-                "md5": "8b1a9953c4611296a827abf8c47804d7",
-            },
-        ]
+        import hashlib
+        import zipfile
+
+        path = Path(apk_path)
+        if not path.is_file():
+            return IoTFirmwarePartitionReport(
+                source_app=apk_path,
+                partitions_extracted=[],
+                partition_table_type="unknown",
+                total_size_bytes=0,
+            )
+
+        partitions: list[dict[str, Any]] = []
+        total_bytes = 0
+        table_type: Literal["esp32", "uf2", "nordic_nrf", "unknown"] = "unknown"
+        fw_exts = (".bin", ".uf2", ".hex", ".fw", ".img", ".ota")
+        fw_hints = ("firmware", "bootloader", "partition", "esp32", "nrf")
+
+        def _detect_magic(blob: bytes) -> Literal["esp32", "uf2", "nordic_nrf", "unknown"]:
+            if blob.startswith(b"UF2\n"):
+                return "uf2"
+            if blob[:1] == b"\xe9" or b"\xaa\x50" in blob[:4096]:
+                return "esp32"
+            if b"nrf" in blob[:256].lower():
+                return "nordic_nrf"
+            return "unknown"
+
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path, "r") as zf:
+                for info in zf.infolist():
+                    lower = info.filename.lower()
+                    if not (lower.endswith(fw_exts) or any(h in lower for h in fw_hints)):
+                        continue
+                    blob = zf.read(info.filename)
+                    detected = _detect_magic(blob)
+                    if table_type == "unknown" and detected != "unknown":
+                        table_type = detected
+                    partitions.append(
+                        {
+                            "partition_name": Path(info.filename).name,
+                            "archive_path": info.filename,
+                            "offset": hex(info.header_offset),
+                            "size_bytes": len(blob),
+                            "md5": hashlib.md5(blob, usedforsecurity=False).hexdigest(),
+                            "sha256": hashlib.sha256(blob).hexdigest(),
+                            "detected_format": detected,
+                        }
+                    )
+                    total_bytes += len(blob)
+        else:
+            blob = path.read_bytes()
+            table_type = _detect_magic(blob)
+            if table_type != "unknown":
+                partitions.append(
+                    {
+                        "partition_name": path.name,
+                        "offset": "0x0",
+                        "size_bytes": len(blob),
+                        "md5": hashlib.md5(blob, usedforsecurity=False).hexdigest(),
+                        "sha256": hashlib.sha256(blob).hexdigest(),
+                        "detected_format": table_type,
+                    }
+                )
+                total_bytes = len(blob)
+
         return IoTFirmwarePartitionReport(
             source_app=apk_path,
             partitions_extracted=partitions,
-            partition_table_type="esp32",
-            total_size_bytes=1084416,
+            partition_table_type=table_type,
+            total_size_bytes=total_bytes,
         )
 
     # Track 77, 77B, 77C, 78: Device Lockscreen Bypass & Forensics

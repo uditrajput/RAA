@@ -5550,16 +5550,23 @@ def _open_path_sync(target_path: str) -> dict[str, Any]:
     try:
         if platform.system() == "Windows":
             if os.path.isfile(resolved_path):
-                res = ctypes.windll.shell32.ShellExecuteW(
-                    None, "open", "explorer.exe", f'/select,"{resolved_path}"', None, 1
+                windll = getattr(ctypes, "windll", None)
+                res = (
+                    windll.shell32.ShellExecuteW(
+                        None, "open", "explorer.exe", f'/select,"{resolved_path}"', None, 1
+                    )
+                    if windll is not None
+                    else 0
                 )
                 if res <= 32:
                     subprocess.Popen(
                         ["explorer.exe", f"/select,{resolved_path}"],
-                        creationflags=subprocess.DETACHED_PROCESS,
+                        creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
                     )
             else:
-                os.startfile(resolved_path)  # noqa: S606
+                startfile = getattr(os, "startfile", None)
+                if startfile is not None:
+                    startfile(resolved_path)
         elif platform.system() == "Darwin":
             if os.path.isfile(resolved_path):
                 subprocess.Popen(["open", "-R", resolved_path])
@@ -6826,7 +6833,10 @@ def _probe_host_live(ip: str) -> bool:
 def _send_arp_windows(ip: str, src_ip_int: int) -> tuple[str, str] | None:
     """Send a real Layer-2 ARP Who-Has request via Windows iphlpapi.SendARP (no admin required)."""
     try:
-        iphlpapi = ctypes.windll.iphlpapi
+        windll = getattr(ctypes, "windll", None)
+        if windll is None:
+            return None
+        iphlpapi = windll.iphlpapi
         dest_ip_int = struct.unpack("I", socket.inet_aton(ip))[0]
         mac_buf = (ctypes.c_ubyte * 6)()
         mac_len = ctypes.c_ulong(6)

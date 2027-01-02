@@ -526,23 +526,54 @@ def test_e2e_gui_agent_crawler() -> None:
     assert "Allow" in COMMON_PERMISSION_BUTTONS
     assert "Skip" in COMMON_ONBOARDING_BUTTONS
 
+    hierarchy = [
+        {
+            "text": "Allow",
+            "class": "android.widget.Button",
+            "clickable": True,
+            "bounds": "[100,1200][500,1320]",
+        },
+        {
+            "text": "Skip",
+            "class": "android.widget.Button",
+            "clickable": True,
+            "bounds": "[880,100][1040,180]",
+        },
+        {
+            "text": "Accounts",
+            "class": "android.widget.TextView",
+            "clickable": True,
+            "bounds": "[100,2100][300,2240]",
+        },
+    ]
+
     res_bypass = crawl_gui_agent(
         target_package="com.example.flutterbank",
-        max_steps=5,
+        max_steps=3,
         allow_permission_bypass=True,
+        screen_hierarchy=hierarchy,
     )
     assert res_bypass["status"] == "completed"
-    assert res_bypass["steps_completed"] == 5
+    assert res_bypass["steps_completed"] == 3
     assert len(res_bypass["bypassed_dialogs"]) == 2
-    assert res_bypass["final_screen"] == "AccountsOverviewActivity"
+    assert res_bypass["trajectory"][0]["coordinates"] == {"x": 300, "y": 1260}
 
     res_no_bypass = crawl_gui_agent(
         target_package="com.example.flutterbank",
         max_steps=3,
         allow_permission_bypass=False,
+        screen_hierarchy=hierarchy,
     )
     assert res_no_bypass["steps_completed"] == 3
     assert res_no_bypass["bypassed_dialogs"] == []
+
+    res_empty = crawl_gui_agent(
+        target_package="com.example.flutterbank",
+        max_steps=3,
+        allow_permission_bypass=True,
+    )
+    assert res_empty["status"] == "no_device_or_hierarchy"
+    assert res_empty["steps_completed"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -608,25 +639,6 @@ async def test_e2e_cognitive_audit_service_and_all_9_tools(runtime: Runtime) -> 
         surface="test",
     )
     assert g_hal.data["adversarial_verdict"] == "hallucination_flagged"
-
-    # 9. rag_haystack_query (after indexing documents on runtime.cognitive)
-    indexed = runtime.cognitive.index_code_documents(
-        project.id,
-        {
-            "BillingManager.java": "public void verifyReceiptLocally(String sig) { /* RSA */ }",
-            "MainActivity.java": "protected void onCreate(Bundle b) {}",
-        },
-    )
-    assert indexed == 2
-
-    rag = await runtime.invoke(
-        "rag_haystack_query",
-        {"project_id": project.id, "query": "verifyReceiptLocally", "top_k": 3},
-        profile="full",
-        surface="test",
-    )
-    assert rag.data["total_matches"] >= 1
-    assert rag.data["results"][0]["doc_id"] == "BillingManager.java"
 
 
 # ---------------------------------------------------------------------------

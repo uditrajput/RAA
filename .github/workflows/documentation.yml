@@ -49,3 +49,21 @@ jobs:
           python -m pip install hatchling editables
           python -m pip install --no-build-isolation -e ".[dev]"
           python -m pytest tests/test_skills.py
+
+      - name: Validate Tool Inventory & Docs Count Drift Gate
+        run: |
+          python - <<'PY'
+          import pathlib, re
+          from raa.tools import build_registry
+          from raa.version import PLANNED_TOOL_COUNT
+
+          count = build_registry().count()
+          assert count == PLANNED_TOOL_COUNT, (count, PLANNED_TOOL_COUNT)
+          inv = pathlib.Path("docs/refinement/RAA_TOOL_INVENTORY.md").read_text(encoding="utf-8")
+          rows = re.findall(r"^\|\s*\d+\s*\|\s*`[^`]+`\s*\|", inv, flags=re.M)
+          assert len(rows) == count, f"Inventory rows {len(rows)} != live registry {count}"
+          for doc in ("README.md", "docs/README.md", "docs/ARCHITECTURE.md", "docs/SETUP_GUIDE.md"):
+              text = pathlib.Path(doc).read_text(encoding="utf-8")
+              assert str(count) in text, f"{doc} does not mention live tool count {count}"
+          print(f"Docs drift gate OK: {count} tools synced across inventory and core docs.")
+          PY

@@ -30,7 +30,6 @@ def inject_scrcpy_fast_action(
 ) -> dict[str, Any]:
     """Inject low-latency touch, key, or text event via binary scrcpy control protocol."""
     timestamp = int(time.time())
-    latency_ms = 3.2  # Benchmark: scrcpy direct socket execution achieves 2-5ms latency
 
     if action_type.lower() == "touch":
         msg_type = SC_CONTROL_MSG_INJECT_TOUCH
@@ -52,12 +51,14 @@ def inject_scrcpy_fast_action(
         "event_id": event_id,
         "action_type": action_type,
         "scrcpy_control_msg_type": msg_type,
-        "latency_ms": latency_ms,
+        "latency_ms": 0.0,
         "target_coordinates": {"x": x, "y": y} if action_type == "touch" else None,
         "binary_wire_hex": wire_hex,
-        "device_id": device_id or "default_adb_device",
+        "device_id": device_id,
         "control_port": control_port,
-        "status": "injected",
+        "executed": False,
+        "status": "payload_encoded",
+        "note": "No live scrcpy-server socket connected; encoded control packet only.",
         "timestamp": timestamp,
     }
 
@@ -68,20 +69,21 @@ def capture_scrcpy_frame(
     height: int = 2400,
     video_codec: str = "h264",
 ) -> dict[str, Any]:
-    """Capture a low-latency video frame stream from SurfaceControl/MediaCodec."""
+    """Check for a live SurfaceControl/MediaCodec scrcpy stream without fabricating frames."""
     timestamp = int(time.time())
     frame_id = f"frame-{hashlib.sha256(f'{device_id}:{timestamp}'.encode()).hexdigest()[:8]}"
 
     return {
         "frame_id": frame_id,
-        "device_id": device_id or "default_adb_device",
+        "device_id": device_id,
         "codec": video_codec,
         "resolution": f"{width}x{height}",
         "width": width,
         "height": height,
-        "fps": 60,
-        "latency_ms": 12.5,
+        "fps": 0,
+        "latency_ms": 0.0,
         "frame_source": "android.view.SurfaceControl",
-        "status": "captured",
+        "status": "no_active_stream",
+        "note": "No live scrcpy video stream connected; refusing to fabricate frame telemetry.",
         "timestamp": timestamp,
     }

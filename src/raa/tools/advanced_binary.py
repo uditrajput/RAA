@@ -1,6 +1,6 @@
 """Phase 17 Tools: Next-Gen Binary Decompilation, Advanced Apple Analysis & Hardware Controls.
 
-Registers 18 tools:
+Registers 14 tools:
 - kuna_rust_decompile
 - retdec_native_decompile
 - malimite_macho_demangle
@@ -11,11 +11,7 @@ Registers 18 tools:
 - engine_rizin_cutter_bridge
 - engine_ghidra_headless_bridge
 - iot_firmware_partition_extract
-- device_lock_bypass_adb
-- device_lock_bruteforce_adb
-- device_hid_ducky_payload_gen
-- device_gatekeeper_credential_clear
-- xposed_unlock_hook_inject
+- iot_firmware_container_inspect
 - nanobot_daemon_ctl
 - nanobot_notify_dispatch
 - airgap_lastbook_query
@@ -95,27 +91,6 @@ class EngineGhidraHeadlessBridgeInput(ToolInput):
 
 class IoTFirmwarePartitionExtractInput(ToolInput):
     apk_path: str = Field(min_length=1, description="Path to mobile companion APK.")
-
-
-class DeviceLockBypassAdbInput(ToolInput):
-    device_id: str = Field(min_length=1, description="Target ADB device serial.")
-
-
-class DeviceLockBruteforceAdbInput(ToolInput):
-    device_id: str = Field(min_length=1, description="Target ADB device serial.")
-    max_digits: int = Field(default=4, ge=4, le=6, description="PIN length to brute force.")
-
-
-class DeviceHidDuckyPayloadGenInput(ToolInput):
-    target_pin: str = Field(default="1234", description="PIN to inject.")
-
-
-class DeviceGatekeeperCredentialClearInput(ToolInput):
-    device_id: str = Field(min_length=1, description="Target ADB device serial.")
-
-
-class XposedUnlockHookInjectInput(ToolInput):
-    device_id: str = Field(min_length=1, description="Target ADB device serial.")
 
 
 class NanobotDaemonCtlInput(ToolInput):
@@ -243,51 +218,6 @@ async def _iot_firmware_partition_extract(
     return ToolOutcome(data=res.model_dump())
 
 
-async def _device_lock_bypass_adb(ctx: ToolContext, args: DeviceLockBypassAdbInput) -> ToolOutcome:
-    res = ctx.runtime.advanced_binary.execute_lockscreen_operation(
-        device_id=args.device_id, method="adb_keyguard_dismiss"
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _device_lock_bruteforce_adb(
-    ctx: ToolContext, args: DeviceLockBruteforceAdbInput
-) -> ToolOutcome:
-    res = ctx.runtime.advanced_binary.execute_lockscreen_operation(
-        device_id=args.device_id, method="pin_bruteforce"
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _device_hid_ducky_payload_gen(
-    ctx: ToolContext, args: DeviceHidDuckyPayloadGenInput
-) -> ToolOutcome:
-    res = ctx.runtime.advanced_binary.execute_lockscreen_operation(
-        device_id="hardware_otg",
-        method="usb_hid_ducky",
-        pin_code=args.target_pin,
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _device_gatekeeper_credential_clear(
-    ctx: ToolContext, args: DeviceGatekeeperCredentialClearInput
-) -> ToolOutcome:
-    res = ctx.runtime.advanced_binary.execute_lockscreen_operation(
-        device_id=args.device_id, method="gatekeeper_clear"
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
-async def _xposed_unlock_hook_inject(
-    ctx: ToolContext, args: XposedUnlockHookInjectInput
-) -> ToolOutcome:
-    res = ctx.runtime.advanced_binary.execute_lockscreen_operation(
-        device_id=args.device_id, method="xposed_hook"
-    )
-    return ToolOutcome(data=res.model_dump())
-
-
 async def _nanobot_daemon_ctl(ctx: ToolContext, args: NanobotDaemonCtlInput) -> ToolOutcome:
     res = ctx.runtime.advanced_binary.control_nanobot_daemon(
         action=args.action,
@@ -317,6 +247,63 @@ async def _airgap_lastbook_query(ctx: ToolContext, args: AirgapLastbookQueryInpu
 
 
 # --- Register Function ---
+
+
+class IoTFirmwareContainerInspectInput(ToolInput):
+    firmware_path: str = Field(
+        min_length=1,
+        description="Path to MTK LK image, Huawei UPDATE.APP, or oeminfo.img file.",
+    )
+    format_hint: Literal["auto", "mtk_lk", "huawei_update_app", "oeminfo"] = Field(
+        default="auto",
+        description="Container format hint (auto-detected by magic bytes by default).",
+    )
+    extract_entries: bool = Field(
+        default=False,
+        description="When True on UPDATE.APP, safely extract matching entries into workspace.",
+    )
+    extract_names: list[str] = Field(
+        default_factory=list,
+        description="Optional entry names to extract from UPDATE.APP.",
+    )
+
+
+def _resolve_allowed_firmware(ctx: ToolContext, raw_path: str) -> object:
+    from pathlib import Path
+
+    from raa.errors import InvalidArgumentsError
+
+    target = Path(raw_path).expanduser().resolve()
+    allowed_roots = [ctx.runtime.workspace.root, *ctx.runtime.settings.resolved_input_roots()]
+    if not any(ctx.runtime.workspace.is_within(target, root) for root in allowed_roots):
+        raise InvalidArgumentsError(
+            f"Path '{target}' is outside workspace and configured input roots."
+        )
+    return target
+
+
+async def _iot_firmware_container_inspect(
+    ctx: ToolContext, args: IoTFirmwareContainerInspectInput
+) -> ToolOutcome:
+    from pathlib import Path
+
+    from raa.services.firmware_parsers import inspect_firmware_container
+
+    target = _resolve_allowed_firmware(ctx, args.firmware_path)
+    if not isinstance(target, Path):
+        raise ValueError(f"Expected resolved firmware Path, got {type(target).__name__}")
+    extract_dir = (
+        ctx.runtime.workspace.root / "firmware_extracted" / target.stem
+        if args.extract_entries
+        else None
+    )
+    res = inspect_firmware_container(
+        target,
+        format_hint=args.format_hint,
+        extract_dir=extract_dir,
+        extract_names=args.extract_names or None,
+    )
+    return ToolOutcome(data=res)
 
 
 def register(registry: CapabilityRegistry) -> None:
@@ -452,67 +439,18 @@ def register(registry: CapabilityRegistry) -> None:
     )
     registry.register(
         ToolSpec(
-            name="device_lock_bypass_adb",
-            title="ADB Programmatic Lockscreen Keyguard Bypass",
-            description="Programmatically neutralizes Android lockscreen keyguards and dismisses security prompts over ADB.",
-            input_model=DeviceLockBypassAdbInput,
-            handler=_device_lock_bypass_adb,
-            family="device",
-            profiles=DYNAMIC,
+            name="iot_firmware_container_inspect",
+            title="Inspect MTK LK, Huawei UPDATE.APP & oeminfo Firmware",
+            description=(
+                "Strictly read-only pure-Python parser for MediaTek LK bootloader images "
+                "(0x58881688), Huawei UPDATE.APP containers (0x55AA5AA5), and oeminfo.img metadata."
+            ),
+            input_model=IoTFirmwareContainerInspectInput,
+            handler=_iot_firmware_container_inspect,
+            family="iot",
+            profiles=CORE,
             scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    registry.register(
-        ToolSpec(
-            name="device_lock_bruteforce_adb",
-            title="Automated ADB Lockscreen PIN Brute-Forcer",
-            description="Automates dictionary-guided 4/6-digit PIN and pattern brute-forcing over ADB with timer reset.",
-            input_model=DeviceLockBruteforceAdbInput,
-            handler=_device_lock_bruteforce_adb,
-            family="device",
-            profiles=DYNAMIC,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    registry.register(
-        ToolSpec(
-            name="device_hid_ducky_payload_gen",
-            title="USB Rubber Ducky Keystroke Injection Generator",
-            description="Generates USB Rubber Ducky and BadUSB keystroke injection scripts for hardware OTG lockscreen bypass.",
-            input_model=DeviceHidDuckyPayloadGenInput,
-            handler=_device_hid_ducky_payload_gen,
-            family="device",
-            profiles=DYNAMIC,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
-    registry.register(
-        ToolSpec(
-            name="device_gatekeeper_credential_clear",
-            title="Forensic Locksettings and Gatekeeper Clear",
-            description="Forensically clears locksettings database and Gatekeeper credential keys over ADB/Recovery.",
-            input_model=DeviceGatekeeperCredentialClearInput,
-            handler=_device_gatekeeper_credential_clear,
-            family="device",
-            profiles=DYNAMIC,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
-        )
-    )
-    registry.register(
-        ToolSpec(
-            name="xposed_unlock_hook_inject",
-            title="Xposed Dynamic Unlock and Root Trigger Hook",
-            description="Configures Xposed/LSPosed hooks for automated alternate unlock and root payload execution.",
-            input_model=XposedUnlockHookInjectInput,
-            handler=_xposed_unlock_hook_inject,
-            family="device",
-            profiles=DYNAMIC,
-            scopes=frozenset(),
-            annotations=ToolAnnotations(read_only=False),
+            annotations=ToolAnnotations(read_only=True, idempotent=True),
         )
     )
     registry.register(

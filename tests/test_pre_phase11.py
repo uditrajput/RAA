@@ -63,15 +63,44 @@ async def test_ui_hybrid_engine_tools(runtime: Runtime, tmp_path: Path) -> None:
     assert "bounds_matrix" in cap_res.data
     assert "screenshot_path" in cap_res.data
 
-    # 3. ui_webview_inspect
-    web_res = await runtime.invoke(
+    # 3. ui_webview_inspect — honest 0 when unreachable, real target when CDP responds
+    import httpx
+
+    web_offline = await runtime.invoke(
         "ui_webview_inspect",
-        {"project_id": project_id, "cdp_port": 9222},
+        {"project_id": project_id, "cdp_port": 19222},
         profile="ui",
     )
-    assert web_res.data["webview_count"] >= 1
-    assert "dom_tree" in web_res.data
-    assert "tag" in web_res.data["dom_tree"]
+    assert web_offline.data["webview_count"] == 0
+
+    class _FakeCdpResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> list[dict[str, str]]:
+            return [
+                {
+                    "id": "wv-1",
+                    "title": "Login WebView",
+                    "type": "page",
+                    "url": "https://app.internal/login",
+                }
+            ]
+
+    orig_get = httpx.get
+    httpx.get = lambda *a, **kw: _FakeCdpResponse()  # type: ignore[assignment]
+    try:
+        web_res = await runtime.invoke(
+            "ui_webview_inspect",
+            {"project_id": project_id, "cdp_port": 9222},
+            profile="ui",
+        )
+    finally:
+        httpx.get = orig_get
+
+    assert web_res.data["webview_count"] == 1
+    assert web_res.data["current_url"] == "https://app.internal/login"
+    assert web_res.data["dom_tree"]["title"] == "Login WebView"
 
     # 4. ui_redesign_generate
     redesign_res = await runtime.invoke(

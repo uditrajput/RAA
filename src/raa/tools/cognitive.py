@@ -1,9 +1,8 @@
-"""Phase 16 Tools: Dual-Context Adversarial Auditing & RAG Search.
+"""Phase 16 Tools: Dual-Context Adversarial Auditing.
 
-Registers 3 tools:
+Registers 2 tools:
 - audit_elephant_draft_spec
 - audit_goldfish_adversarial_review
-- rag_haystack_query
 """
 
 from __future__ import annotations
@@ -52,17 +51,6 @@ class AuditGoldfishAdversarialReviewInput(ToolInput):
     )
 
 
-class RagHaystackQueryInput(ToolInput):
-    project_id: str = Field(min_length=1, description="Target project ID.")
-    query: str = Field(
-        min_length=1, description="Semantic or keyword query across decompiled codebase."
-    )
-    top_k: int = Field(default=5, ge=1, le=50, description="Number of results to return.")
-    index_documents: dict[str, str] | None = Field(
-        default=None, description="Optional code files to index."
-    )
-
-
 # --- Handlers ---
 
 
@@ -92,17 +80,6 @@ async def _audit_goldfish_adversarial_review(
     return ToolOutcome(data=review.model_dump())
 
 
-async def _rag_haystack_query(ctx: ToolContext, args: RagHaystackQueryInput) -> ToolOutcome:
-    if args.index_documents:
-        ctx.runtime.cognitive.index_code_documents(args.project_id, args.index_documents)
-    results = ctx.runtime.cognitive.query_haystack_rag(
-        project_id=args.project_id,
-        query=args.query,
-        top_k=args.top_k,
-    )
-    return ToolOutcome(data=results)
-
-
 # --- Register Function ---
 
 
@@ -127,19 +104,6 @@ def register(registry: CapabilityRegistry) -> None:
             description="Executes zero-context adversarial review on proposed claims to eliminate hallucination and confirmation bias.",
             input_model=AuditGoldfishAdversarialReviewInput,
             handler=_audit_goldfish_adversarial_review,
-            family="cognitive",
-            profiles=CORE,
-            scopes=frozenset({PROJECT_READ}),
-            annotations=ToolAnnotations(read_only=True),
-        )
-    )
-    registry.register(
-        ToolSpec(
-            name="rag_haystack_query",
-            title="Query Decompiled Code via Haystack RAG Pipeline",
-            description="Queries decompiled code repositories using hybrid semantic and sparse BM25 search pipelines.",
-            input_model=RagHaystackQueryInput,
-            handler=_rag_haystack_query,
             family="cognitive",
             profiles=CORE,
             scopes=frozenset({PROJECT_READ}),

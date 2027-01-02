@@ -209,7 +209,7 @@ def register(registry: CapabilityRegistry) -> None:
     registry.register(
         _native_spec(
             name="native_list_libraries",
-            title="List native libraries",
+            title="Catalogue APK native shared objects",
             description="Catalogue all native shared objects (.so) across all ABIs in an APK.",
             handler=_native_list_libraries,
             input_model=NativeListLibrariesInput,

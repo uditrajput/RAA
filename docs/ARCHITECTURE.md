@@ -117,15 +117,15 @@ All client interactions flow through `Runtime.invoke()` in `src/raa/runtime.py`:
 7. **Audit Trail Recording:** Appends invocation metadata, request ID, and canonical argument hash into the SHA-256 hash-chained log.
 
 ### 3.2 Registry and Profile Architecture
-RAA organizes its 377 tools into 8 hierarchical profiles defined in `src/raa/registry/profiles.py`:
+RAA organizes its 387 tools into 8 hierarchical profiles defined in `src/raa/registry/profiles.py`:
 - `minimal` (12 tools): Essential triage, manifest inspection, and basic artifact ingestion.
-- `core` (230 tools): Standard static analysis, class/resource search, toolchain management, setup, and diagnostics.
-- `dynamic` (271 tools): Extends `core` with ADB device leasing, wireless gateway, Frida gadget injection, and memory dumping.
-- `api` (232 tools): Extends `core` with API endpoint harvesting, OpenAPI 3.1 synthesis, and Postman export.
-- `ui` (231 tools): Extends `core` with view hierarchy parsing, Jetpack Compose trees, Android TV Studio, runtime capture, and 8pt redesign synthesis.
-- `admin` (42 tools): Engine verification, cryptographic audit verification, SBOM generation, disaster recovery backup/restore, and telemetry.
-- `swarm` (200 tools): Multi-agent swarm governance, token budgeting, blackboard coordination, and self-evolving recipes.
-- `full` (377 tools): The superset of all registered capabilities.
+- `core` (253 tools): Standard static analysis, class/resource search, toolchain management, setup, and diagnostics.
+- `dynamic` (290 tools): Extends `core` with ADB device leasing, wireless gateway, device settings, runtime compatibility pre-flight, Frida gadget injection, and memory dumping.
+- `api` (265 tools): Extends `core` with API endpoint harvesting, native collection runner, OpenAPI 3.1 synthesis, and Postman export.
+- `ui` (257 tools): Extends `core` with view hierarchy parsing, Jetpack Compose trees, Android TV Studio, runtime capture, and 8pt redesign synthesis.
+- `admin` (28 tools): Engine verification, cryptographic audit verification, SBOM generation, disaster recovery backup/restore, and telemetry.
+- `swarm` (226 tools): Multi-agent swarm governance, token budgeting, blackboard coordination, and self-evolving recipes.
+- `full` (387 tools): The superset of all registered capabilities.
 
 ### 3.3 Hybrid UI Extraction & Redesign Engine
 The UI pipeline follows a 7-stage hybrid clean-room workflow:

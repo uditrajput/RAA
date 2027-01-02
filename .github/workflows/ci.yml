@@ -105,6 +105,10 @@ jobs:
         run: |
           python -m ruff check src tests
 
+      - name: Run Mypy Strict Type Check
+        run: |
+          python -m mypy src
+
   script-checks:
     name: Script Checks
     needs: [detect-changes]
@@ -211,7 +215,7 @@ jobs:
           /tmp/rehearsal-whl/bin/python -m pip install --upgrade pip
           /tmp/rehearsal-whl/bin/python -m pip install dist/*.whl
           /tmp/rehearsal-whl/bin/raa version
-          /tmp/rehearsal-whl/bin/python -c "import raa; print('Wheel import OK:', raa.__file__)"
+          /tmp/rehearsal-whl/bin/python -c "import raa; from raa.tools import build_registry; from raa.version import PLANNED_TOOL_COUNT; reg = build_registry(); assert reg.count() == PLANNED_TOOL_COUNT, (reg.count(), PLANNED_TOOL_COUNT); print('Wheel import & registry OK:', reg.count(), 'tools')"
 
           python -m venv /tmp/rehearsal-sdist
           /tmp/rehearsal-sdist/bin/python -m pip install --upgrade pip
@@ -334,6 +338,16 @@ jobs:
                            tests/test_mesh_native_replacements.py \
                            tests/test_simbox_native_features.py \
                            tests/test_dedex_integration.py \
+                           tests/test_apk_depth_fixes.py \
+                           tests/test_architecture_invariants.py \
+                           tests/test_debloat.py \
+                           tests/test_device_ops_and_ios_signing.py \
+                           tests/test_firmware_parsers.py \
+                           tests/test_native_core_replacements.py \
+                           tests/test_robustness_contracts.py \
+                           tests/test_runtime_compat.py \
+                           tests/test_session_and_approval.py \
+                           tests/test_workflow_rigor.py \
                            --junitxml=reports/unit-test-results-${{ matrix.python-version }}.xml
 
       - name: Upload test results
@@ -381,6 +395,18 @@ jobs:
                            tests/test_pre_phase11.py \
                            tests/test_phase1_integrations.py \
                            tests/test_phase21.py \
+                           tests/test_phase15.py \
+                           tests/test_phase16.py \
+                           tests/test_phase17.py \
+                           tests/test_phase18.py \
+                           tests/test_phase19.py \
+                           tests/test_phase20.py \
+                           tests/test_phase2_osint_recon.py \
+                           tests/test_phase3_features.py \
+                           tests/test_playstore.py \
+                           tests/test_performance_orchestrator_channels.py \
+                           tests/test_whatsapp_tools_reply.py \
+                           tests/test_e2e_all_skills_agents.py \
                            tests/test_setup_ui_profile_filter.py \
                            tests/test_e2e_all_tools_mcp.py \
                            --junitxml=reports/integration-test-results.xml

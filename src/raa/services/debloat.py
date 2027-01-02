@@ -179,6 +179,78 @@ UAD_PACKAGE_CATALOG: dict[str, dict[str, str]] = {
         "description": "HeyTap OEM browser with promotional feeds.",
         "removal_impact": "Safe to disable when using Chrome/Firefox.",
     },
+    # Samsung One UI
+    "com.samsung.android.rubin.app": {
+        "tier": "recommended",
+        "vendor": "Samsung",
+        "description": "Samsung Customization Service telemetry/analytics.",
+        "removal_impact": "Safe to disable; improves privacy.",
+    },
+    "com.samsung.android.game.gametools": {
+        "tier": "advanced",
+        "vendor": "Samsung",
+        "description": "Game Booster overlay service.",
+        "removal_impact": "Disables game overlay; games still run normally.",
+    },
+    # Xiaomi HyperOS / MIUI
+    "com.miui.msa.global": {
+        "tier": "recommended",
+        "vendor": "Xiaomi",
+        "description": "MIUI System Ads (MSA) ad-serving daemon.",
+        "removal_impact": "Safe to disable; stops system-level ads.",
+    },
+    # Google Pixel / GFAM
+    "com.google.android.apps.wellbeing": {
+        "tier": "advanced",
+        "vendor": "Google",
+        "description": "Digital Wellbeing usage tracker.",
+        "removal_impact": "Removes screen-time dashboard only.",
+    },
+    "com.google.android.feedback": {
+        "tier": "recommended",
+        "vendor": "Google",
+        "description": "Market Feedback Agent telemetry sender.",
+        "removal_impact": "Safe to disable; prevents background crash/feedback uploads.",
+    },
+    # Motorola
+    "com.motorola.ccc.notification": {
+        "tier": "recommended",
+        "vendor": "Motorola",
+        "description": "Motorola promotional notifications service.",
+        "removal_impact": "Safe to disable.",
+    },
+    "com.motorola.demo": {
+        "tier": "recommended",
+        "vendor": "Motorola",
+        "description": "Retail demo preload.",
+        "removal_impact": "Safe to disable.",
+    },
+    # Tecno / Transsion
+    "com.transsion.phoenix": {
+        "tier": "recommended",
+        "vendor": "Tecno",
+        "description": "Phoenix Browser preload with ad feeds.",
+        "removal_impact": "Safe to disable when using Chrome/Firefox.",
+    },
+    "com.talpa.hibrowser": {
+        "tier": "recommended",
+        "vendor": "Tecno",
+        "description": "Hi Browser preload with promotional push alerts.",
+        "removal_impact": "Safe to disable.",
+    },
+    # OnePlus / BBK
+    "net.oneplus.odm": {
+        "tier": "recommended",
+        "vendor": "OnePlus",
+        "description": "OnePlus Device Manager analytics daemon.",
+        "removal_impact": "Safe to disable; reduces background telemetry.",
+    },
+    "com.heytap.mcs": {
+        "tier": "recommended",
+        "vendor": "OPPO / OnePlus",
+        "description": "HeyTap push/telemetry messaging service.",
+        "removal_impact": "Safe to disable on global builds.",
+    },
 }
 
 _BLOAT_HEURISTIC_KEYWORDS = (
@@ -335,12 +407,15 @@ class AndroidDebloatService:
         dry_run: bool = True,
         allow_expert: bool = False,
         restore: bool = False,
+        user_id: int = 0,
+        keep_data: bool = True,
     ) -> dict[str, Any]:
         """Preview (dry_run=True) or apply rootless ADB debloat/restore with backup and undo scripts."""
         clean_pkgs = [p.strip() for p in packages if p.strip()]
         if not clean_pkgs:
             return {"status": "error", "message": "No packages provided."}
 
+        uid = max(0, int(user_id))
         classified = [self.classify_package(p) for p in clean_pkgs]
         blocked: list[dict[str, str]] = []
         actionable: list[dict[str, str]] = []
@@ -356,13 +431,19 @@ class AndroidDebloatService:
 
         if dry_run:
             target_prefix = f"adb -s {device_id.strip()} " if device_id.strip() else "adb "
+            uninstall_flag = "-k " if keep_data else ""
             preview = [
                 {
                     **item,
                     "planned_command": (
-                        f"{target_prefix}shell pm enable {item['package']}"
+                        f"{target_prefix}shell pm enable --user {uid} {item['package']}"
                         if restore
-                        else f"{target_prefix}shell pm disable-user --user 0 {item['package']}"
+                        else f"{target_prefix}shell pm disable-user --user {uid} {item['package']}"
+                    ),
+                    "uninstall_command_preview": (
+                        ""
+                        if restore
+                        else f"{target_prefix}shell pm uninstall {uninstall_flag}--user {uid} {item['package']}"
                     ),
                 }
                 for item in actionable
@@ -371,6 +452,8 @@ class AndroidDebloatService:
                 "status": "success",
                 "mode": "dry_run_restore" if restore else "dry_run_debloat",
                 "device_id": device_id.strip(),
+                "user_id": uid,
+                "keep_data": keep_data,
                 "confirmation_required": True,
                 "actionable_count": len(preview),
                 "blocked_count": len(blocked),

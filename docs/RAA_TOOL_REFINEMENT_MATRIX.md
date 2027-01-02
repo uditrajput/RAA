@@ -68,7 +68,7 @@ Produce an architecture assessment before suggesting implementation changes.
 
 # PHASE 2 — Complete Existing Tool Inventory
 
-RAA v4.0.1 documentation identifies 413 implemented MCP tools across eight capability profiles and 362 CLI commands.
+RAA v4.0.1 currently provides **387 implemented MCP tools** across eight capability profiles and **337 CLI commands** (down from 413 after deduplication and removal of simulated/stub tools).
 
 Audit the actual repository and generate a complete inventory.
 

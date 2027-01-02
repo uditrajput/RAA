@@ -33,11 +33,55 @@ jobs:
 
       - name: Run MCP Server & Protocol Tests
         run: |
+          mkdir -p reports
           python -m pytest tests/test_mcp.py \
+                           tests/test_mcp_mesh_bridge.py \
                            tests/test_skills.py \
+                           tests/test_architecture_invariants.py \
+                           tests/test_robustness_contracts.py \
                            tests/test_production_e2e.py \
-                           -k "mcp or tool or profile or skills" \
                            --junitxml=reports/mcp-test-results.xml
+
+      - name: Verify Tool Registry Uniqueness & Declared Dependencies
+        run: |
+          python - <<'PY'
+          import ast, collections, pathlib, sys, tomllib
+          from raa.tools import build_registry
+          from raa.version import PLANNED_TOOL_COUNT
+
+          reg = build_registry()
+          specs = reg.all()
+          assert len(specs) == PLANNED_TOOL_COUNT, (len(specs), PLANNED_TOOL_COUNT)
+          for label, vals in (
+              ("name", [s.name for s in specs]),
+              ("title", [s.title for s in specs]),
+              ("description", [s.description for s in specs]),
+              ("handler", [(s.handler.__module__, s.handler.__qualname__) for s in specs]),
+          ):
+              dups = {k: v for k, v in collections.Counter(vals).items() if v > 1}
+              assert not dups, f"Duplicate tool {label}s found: {dups}"
+
+          # Ensure every third-party import in src/raa is declared (or provided by FastAPI/Starlette/MCP)
+          data = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          declared = {d.split(">")[0].split("<")[0].split("=")[0].split("[")[0].strip().lower().replace("-", "_") for d in data["project"]["dependencies"]}
+          transitive_allowed = {"starlette", "cryptography"}
+          stdlib = set(sys.stdlib_module_names)
+          missing = set()
+          for p in pathlib.Path("src/raa").rglob("*.py"):
+              tree = ast.parse(p.read_text(encoding="utf-8"))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Import):
+                      for alias in node.names:
+                          root = alias.name.split(".")[0]
+                          if root not in stdlib and root != "raa" and root.lower() not in declared and root.lower() not in transitive_allowed:
+                              missing.add(root)
+                  elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                      root = node.module.split(".")[0]
+                      if root not in stdlib and root != "raa" and root.lower() not in declared and root.lower() not in transitive_allowed:
+                          missing.add(root)
+          assert not missing, f"Undeclared third-party imports in src/raa: {sorted(missing)}"
+          print(f"Registry uniqueness & dependency gate OK ({len(specs)} unique tools).")
+          PY
 
       - name: Upload MCP test report
         if: always()

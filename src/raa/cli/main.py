@@ -103,10 +103,6 @@ enterprise_app = typer.Typer(
     help="Enterprise MCP mesh (Postman, GitHub, Playwright, Apify), 7-CLI gateway, Nacos, WASM & mutation guardrails.",
     no_args_is_help=True,
 )
-offensive_app = typer.Typer(
-    help="Offensive security operations, Yaklang playbooks, GUI computer-use & v3 benchmarks.",
-    no_args_is_help=True,
-)
 channel_app = typer.Typer(help="Mobile channels and notification intensity.", no_args_is_help=True)
 mcp_mesh_app = typer.Typer(help="External MCP mesh and service connectors.", no_args_is_help=True)
 tv_app = typer.Typer(help="Android TV and 10-foot Living Canvas UI studio.", no_args_is_help=True)
@@ -150,7 +146,6 @@ app.add_typer(cognitive_app, name="cognitive")
 app.add_typer(binary_app, name="binary")
 app.add_typer(canvas_app, name="canvas")
 app.add_typer(enterprise_app, name="enterprise")
-app.add_typer(offensive_app, name="offensive")
 app.add_typer(channel_app, name="channel")
 app.add_typer(mcp_mesh_app, name="mcp-mesh")
 app.add_typer(tv_app, name="tv")
@@ -6296,22 +6291,6 @@ def cognitive_goldfish_review_cmd(
     _emit(state, payload, title="Goldfish Zero-Context Adversarial Review")
 
 
-@cognitive_app.command("haystack")
-def cognitive_haystack_cmd(
-    ctx: typer.Context,
-    project_id: str = typer.Option(..., "--project-id", "-p", help="Target project ID."),
-    query: str = typer.Option(..., "--query", "-q", help="Search query."),
-) -> None:
-    """Query decompiled code repositories using Haystack hybrid RAG search."""
-    state = _state(ctx)
-    args = {
-        "project_id": project_id,
-        "query": query,
-    }
-    payload = asyncio.run(_invoke(_runtime(state), "rag_haystack_query", args))
-    _emit(state, payload, title="Haystack Decompiled Code Search")
-
-
 # --- Phase 17: Next-Gen Binary Decompilation, Advanced Apple Analysis & Hardware CLI Commands ---
 
 
@@ -6473,80 +6452,33 @@ def binary_iot_extract_cmd(
     _emit(state, payload, title="IoT Firmware Partition Extraction")
 
 
-@binary_app.command("lock-bypass")
-def binary_lock_bypass_cmd(
+@binary_app.command("firmware-inspect")
+def binary_firmware_inspect_cmd(
     ctx: typer.Context,
-    device: str = typer.Option(..., "--device", "-d", help="ADB device serial."),
+    firmware_path: str = typer.Argument(
+        ..., help="Path to MTK LK image, Huawei UPDATE.APP, or oeminfo.img."
+    ),
+    format_hint: str = typer.Option(
+        "auto", "--format", "-f", help="auto|mtk_lk|huawei_update_app|oeminfo"
+    ),
+    extract: bool = typer.Option(
+        False, "--extract", help="Safely extract UPDATE.APP entries to workspace."
+    ),
 ) -> None:
-    """Bypass lockscreen via ADB gesture/keyguard clearing."""
+    """Inspect firmware containers (MTK LK, Huawei UPDATE.APP, oeminfo.img) read-only."""
     state = _state(ctx)
-    args = {"device_id": device}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "device_lock_bypass_adb", args, profile="dynamic")
-    )
-    _emit(state, payload, title="ADB Lockscreen Keyguard Bypass")
-
-
-@binary_app.command("lock-bruteforce")
-def binary_lock_bruteforce_cmd(
-    ctx: typer.Context,
-    device: str = typer.Option(..., "--device", "-d", help="ADB device serial."),
-    digits: int = typer.Option(4, "--digits", help="PIN length (4-6 digits)."),
-) -> None:
-    """Perform dictionary/brute-force ADB lockscreen PIN test."""
-    state = _state(ctx)
-    args = {"device_id": device, "max_digits": digits}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "device_lock_bruteforce_adb", args, profile="dynamic")
-    )
-    _emit(state, payload, title="ADB Lockscreen PIN Brute-force")
-
-
-@binary_app.command("ducky-payload")
-def binary_ducky_payload_cmd(
-    ctx: typer.Context,
-    pin: str = typer.Option("1234", "--pin", help="Target PIN for HID injection."),
-) -> None:
-    """Generate USB Rubber Ducky / BadUSB keystroke injection scripts for lockscreens."""
-    state = _state(ctx)
-    args = {"target_pin": pin}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "device_hid_ducky_payload_gen", args, profile="dynamic")
-    )
-    _emit(state, payload, title="USB Rubber Ducky HID Keystroke Payload")
-
-
-@binary_app.command("gatekeeper-clear")
-def binary_gatekeeper_clear_cmd(
-    ctx: typer.Context,
-    device: str = typer.Option(..., "--device", "-d", help="ADB device serial."),
-) -> None:
-    """Clear Android Gatekeeper/Locksettings credentials (root ADB required)."""
-    state = _state(ctx)
-    args = {"device_id": device}
     payload = asyncio.run(
         _invoke(
-            _runtime(state, "dynamic"),
-            "device_gatekeeper_credential_clear",
-            args,
-            profile="dynamic",
+            _runtime(state),
+            "iot_firmware_container_inspect",
+            {
+                "firmware_path": firmware_path,
+                "format_hint": format_hint,
+                "extract_entries": extract,
+            },
         )
     )
-    _emit(state, payload, title="Gatekeeper Locksettings Credential Clear")
-
-
-@binary_app.command("xposed-hook")
-def binary_xposed_hook_cmd(
-    ctx: typer.Context,
-    device: str = typer.Option(..., "--device", "-d", help="ADB device serial."),
-) -> None:
-    """Inject LSPosed / Xposed runtime hook to bypass KeyguardManager isDeviceLocked."""
-    state = _state(ctx)
-    args = {"device_id": device}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "xposed_unlock_hook_inject", args, profile="dynamic")
-    )
-    _emit(state, payload, title="LSPosed/Xposed Keyguard Unlock Hook Injection")
+    _emit(state, payload, title="Firmware Container Inspection")
 
 
 @binary_app.command("nanobot-daemon")
@@ -6828,81 +6760,6 @@ def enterprise_mutation_guard_cmd(
         _invoke(_runtime(state, "admin"), "forensic_mutation_digest_guard", args, profile="admin")
     )
     _emit(state, payload, title="Forensic Mutation Digest Guardrail")
-
-
-# --- Phase 20: Offensive Security Operations & Benchmarks CLI ---
-
-
-@offensive_app.command("yak-run")
-def offensive_yak_run_cmd(
-    ctx: typer.Context,
-    playbook: str = typer.Option(..., "--playbook", "-p", help="Yaklang playbook name."),
-    endpoint: str = typer.Option(..., "--endpoint", "-e", help="Target API endpoint URL."),
-) -> None:
-    """Execute automated penetration testing playbooks via Yaklang HackSkills."""
-    state = _state(ctx)
-    args = {"playbook_name": playbook, "target_endpoint": endpoint}
-    payload = asyncio.run(_invoke(_runtime(state), "hack_yak_skill_run", args))
-    _emit(state, payload, title="Yaklang HackSkills Offensive Penetration Playbook")
-
-
-@offensive_app.command("mutate-403")
-def offensive_mutate_403_cmd(
-    ctx: typer.Context,
-    url: str = typer.Option(..., "--url", "-u", help="401/403 restricted URL to mutate."),
-) -> None:
-    """Perform deep HTTP 401/403 access control bypass mutations."""
-    state = _state(ctx)
-    args = {"target_url": url}
-    payload = asyncio.run(_invoke(_runtime(state), "hack_403_deep_mutate", args))
-    _emit(state, payload, title="Deep HTTP 401/403 Access Control Bypass Mutator")
-
-
-@offensive_app.command("computer-use")
-def offensive_computer_use_cmd(
-    ctx: typer.Context,
-    app: str = typer.Option(
-        ..., "--app", "-a", help="Target application: ghidra, ida_pro, jadx_gui, burp_suite."
-    ),
-    task: str = typer.Option(..., "--task", "-t", help="Autonomous reversing task description."),
-) -> None:
-    """Operate desktop GUI reversing tools via autonomous OS computer-use."""
-    state = _state(ctx)
-    args = {"target_application": app, "task_description": task}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "dynamic"), "computer_use_gui_execute", args, profile="dynamic")
-    )
-    _emit(state, payload, title="Autonomous Computer-Use GUI Reversing Operator")
-
-
-@offensive_app.command("exploit-verify")
-def offensive_exploit_verify_cmd(
-    ctx: typer.Context,
-    vuln_id: str = typer.Option(..., "--vuln-id", "-v", help="Vulnerability identifier."),
-    steps: list[str] = typer.Option([], "--step", "-s", help="Step in proposed exploit chain."),
-) -> None:
-    """Verify non-destructive exploit PoC chain and validate safety boundaries."""
-    state = _state(ctx)
-    args = {"vulnerability_id": vuln_id, "proposed_chain": steps}
-    payload = asyncio.run(_invoke(_runtime(state), "exploit_chain_verify", args))
-    _emit(state, payload, title="Non-Destructive Exploit PoC Chaining & Validator")
-
-
-@offensive_app.command("skillpack")
-def offensive_skillpack_cmd(
-    ctx: typer.Context,
-    action: str = typer.Option(
-        "list", "--action", "-a", help="Action: package, validate, install, list."
-    ),
-    name: str = typer.Option("mobile_exploit_pack", "--name", "-n", help="SkillPack bundle name."),
-) -> None:
-    """Manage portable reverse engineering SkillPack distribution bundles."""
-    state = _state(ctx)
-    args = {"action": action, "skillpack_name": name}
-    payload = asyncio.run(
-        _invoke(_runtime(state, "admin"), "skillpack_bundle_manage", args, profile="admin")
-    )
-    _emit(state, payload, title="Portable Reversing SkillPack Packaging & Distribution")
 
 
 async def _run_stdio(runtime: Runtime, profile: ProfileName) -> None:
@@ -8071,6 +7928,112 @@ def approval_decide_cmd(
         )
     )
     _emit(state, payload, title="Action Approval Decision")
+
+
+@device_app.command("settings")
+def device_settings_cmd(
+    ctx: typer.Context,
+    action: str = typer.Argument(..., help="get|set|restore"),
+    namespace: str = typer.Option("global", "--namespace", "-n", help="global|secure|system"),
+    key: str = typer.Option("http_proxy", "--key", "-k", help="Setting key."),
+    value: str = typer.Option("", "--value", "-v", help="Value for action=set."),
+    snapshot_id: str = typer.Option("", "--snapshot", help="Snapshot ID for action=restore."),
+    serial: str | None = typer.Option(None, "--serial", "-s", help="Optional ADB serial."),
+) -> None:
+    """Inspect, update (with read-back check + undo snapshot), or restore Android settings."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, "dynamic"),
+            "device_settings_manage",
+            {
+                "action": action,
+                "namespace": namespace,
+                "key": key,
+                "value": value,
+                "snapshot_id": snapshot_id,
+                "serial": serial,
+            },
+            profile="dynamic",
+        )
+    )
+    _emit(state, payload, title="Android Device Settings")
+
+
+@device_app.command("app-state")
+def device_app_state_cmd(
+    ctx: typer.Context,
+    action: str = typer.Argument(..., help="freeze|suspend|unfreeze|unsuspend|privilege_tier"),
+    package: str = typer.Option("", "--package", "-p", help="Target package name."),
+    user_id: int = typer.Option(0, "--user", "-u", min=0, help="Android user/profile ID."),
+    serial: str | None = typer.Option(None, "--serial", "-s", help="Optional ADB serial."),
+) -> None:
+    """Freeze, suspend, unfreeze an Android app or probe device privilege tier."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, "dynamic"),
+            "device_app_state_control",
+            {"action": action, "package": package, "user_id": user_id, "serial": serial},
+            profile="dynamic",
+        )
+    )
+    _emit(state, payload, title="Android App State / Privilege Tier")
+
+
+@device_app.command("backup-splits")
+def device_backup_splits_cmd(
+    ctx: typer.Context,
+    package: str = typer.Argument(..., help="Installed Android package name."),
+    serial: str | None = typer.Option(None, "--serial", "-s", help="Optional ADB serial."),
+) -> None:
+    """Pull base and all split APKs for an installed package into workspace backups."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state, "dynamic"),
+            "device_app_backup_splits",
+            {"package": package, "serial": serial},
+            profile="dynamic",
+        )
+    )
+    _emit(state, payload, title="Split-APK Backup")
+
+
+@device_app.command("compat-check")
+def device_compat_check_cmd(
+    ctx: typer.Context,
+    apk_path: str = typer.Argument(..., help="Path to target .apk file."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Check APK ABIs (arm64 vs 32-bit), Play Services, and hardware requirements."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "device_runtime_compat_check",
+            {"apk_path": apk_path, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="Dynamic Compatibility Pre-Flight Check")
+
+
+@platform_app.command("ios-signing")
+def platform_ios_signing_cmd(
+    ctx: typer.Context,
+    ipa_path: str = typer.Argument(..., help="Path to target .ipa file."),
+    project_id: str | None = typer.Option(None, "--project", "-p", help="Optional project ID."),
+) -> None:
+    """Inspect embedded.mobileprovision and entitlements inside an iOS .ipa archive."""
+    state = _state(ctx)
+    payload = asyncio.run(
+        _invoke(
+            _runtime(state),
+            "ios_ipa_signing_inspect",
+            {"ipa_path": ipa_path, "project_id": project_id},
+        )
+    )
+    _emit(state, payload, title="iOS IPA Signing & Entitlements")
 
 
 if __name__ == "__main__":  # pragma: no cover

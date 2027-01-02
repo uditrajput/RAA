@@ -60,10 +60,10 @@ def test_taint_engine_exported_component_correlation() -> None:
 
 def test_registry_and_cli_docs_drift_gate() -> None:
     reg = build_registry()
-    assert len(reg.all()) == PLANNED_TOOL_COUNT == 392
+    assert len(reg.all()) == PLANNED_TOOL_COUNT == 387
     cli_src = Path("src/raa/cli/main.py").read_text(encoding="utf-8")
     cli_count = len(re.findall(r"@\w+\.command\(", cli_src))
-    assert cli_count >= 338
+    assert cli_count >= 337
 
 
 def test_apkleaks_and_ax_pruner_refinements() -> None:

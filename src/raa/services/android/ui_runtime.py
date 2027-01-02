@@ -7,8 +7,9 @@ OCR text extraction abstraction, and structural fidelity screen comparison.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 from raa.domain.ui import (
     DeviceCaptureMetadata,
@@ -48,7 +49,7 @@ def parse_uiautomator_hierarchy(
     regions: list[UIRegion] = []
 
     try:
-        root_elem = ET.fromstring(text)  # noqa: S314
+        root_elem = ET.fromstring(text)
     except Exception:
         return (
             UIHierarchyTree(

@@ -23,6 +23,7 @@ def _build_base_registry() -> CapabilityRegistry:
         cognitive,
         core_intel,
         dedex,
+        device_ops,
         diff,
         dynamic,
         enterprise,
@@ -32,7 +33,6 @@ def _build_base_registry() -> CapabilityRegistry:
         graph,
         mcp_mesh,
         native,
-        offensive,
         orchestrator,
         platform,
         platform_ios_dynamic,
@@ -76,7 +76,6 @@ def _build_base_registry() -> CapabilityRegistry:
         advanced_binary,
         ui_reconstruction,
         enterprise,
-        offensive,
         toolchain,
         channels,
         setup,
@@ -90,6 +89,7 @@ def _build_base_registry() -> CapabilityRegistry:
         core_intel,
         workflow_rigor,
         session_control,
+        device_ops,
     ):
         module.register(registry)
     return registry

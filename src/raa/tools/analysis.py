@@ -1848,7 +1848,7 @@ def register(registry: CapabilityRegistry) -> None:
     registry.register(
         _job_spec(
             name="android_list_native_libraries",
-            title="List native libraries",
+            title="List APK native libraries and ABIs",
             description="List native libraries and ABIs recorded by a completed analysis job.",
             handler=_android_list_native_libraries,
         )

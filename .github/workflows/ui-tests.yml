@@ -33,12 +33,13 @@ jobs:
 
       - name: Run UI Reconstruction & Visual Hierarchy Tests
         run: |
+          mkdir -p reports
           python -m pytest tests/test_phase4.py \
                            tests/test_phase13a.py \
                            tests/test_phase13b1.py \
                            tests/test_phase13b2.py \
+                           tests/test_phase18.py \
                            tests/test_pre_phase11.py \
-                           -k "ui" \
                            --junitxml=reports/ui-test-results.xml
 
       - name: Upload UI test report

@@ -397,7 +397,7 @@ def test_sample_enrich_consent_gate() -> None:
         report.sample_sha256 == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
     assert report.provider == "internal"
-    assert report.threat_verdict == "clean"
+    assert report.threat_verdict == "unknown"
 
 
 async def test_runtime_diff_and_security_tools(runtime: Runtime, tmp_path: Path) -> None:
@@ -579,7 +579,7 @@ async def test_runtime_diff_and_security_tools(runtime: Runtime, tmp_path: Path)
         "sample_enrich",
         {"project_id": project_id, "artifact_id": art1_id, "user_consent": True},
     )
-    assert enrich_res.data["threat_verdict"] in ("clean", "suspicious", "malicious")
+    assert enrich_res.data["threat_verdict"] == "unknown"
 
 
 def test_cli_diff_and_security_commands(tmp_path: Path) -> None:
