@@ -36,43 +36,50 @@ class WebViewCDPSession:
         return f"adb {dev_flag}forward tcp:{self.port} {socket_name}"
 
     def discover_targets(self, raw_targets_json: str | None = None) -> list[dict[str, Any]]:
-        """Discover active WebView pages and DevTools targets."""
+        """Discover active WebView pages from raw JSON or a live local DevTools endpoint."""
         if raw_targets_json:
             with contextlib.suppress(Exception):
                 targets = json.loads(raw_targets_json)
                 if isinstance(targets, list):
                     return targets
 
-        # Default synthetic target for offline analysis and mock sessions
-        return [
-            {
-                "id": "target_webview_001",
-                "title": f"In-App WebView: {self.package_name}",
-                "type": "page",
-                "url": "https://m.example.com/checkout?session=active",
-                "webSocketDebuggerUrl": f"ws://127.0.0.1:{self.port}/devtools/page/target_webview_001",
-                "devtoolsFrontendUrl": f"/devtools/inspector.html?ws=127.0.0.1:{self.port}",
-            }
-        ]
+        # Query live ADB-forwarded DevTools socket if listening; never fabricate fake targets.
+        import urllib.request
+
+        url = f"http://127.0.0.1:{self.port}/json/list"
+        try:
+            with urllib.request.urlopen(url, timeout=1.0) as resp:
+                targets = json.loads(resp.read().decode("utf-8", errors="replace"))
+                if isinstance(targets, list):
+                    return targets
+        except Exception:
+            return []
+        return []
 
     def evaluate_javascript(
         self,
         script: str,
         mock_result: Any = None,
     ) -> dict[str, Any]:
-        """Execute or synthesize JavaScript evaluation in the running WebView context."""
+        """Evaluate JavaScript only when a caller result or live bridge is supplied."""
+        if mock_result is not None:
+            return {
+                "script": script,
+                "success": True,
+                "result": mock_result,
+                "console_logs": [],
+                "execution_context": "Runtime.evaluate",
+            }
         return {
             "script": script,
-            "success": True,
-            "result": mock_result or {"type": "string", "value": "CDP_EVAL_OK"},
-            "console_logs": [
-                {
-                    "level": "info",
-                    "text": "[WebView] Initialized JS interface: AndroidBridge",
-                    "timestamp": 1234567890,
-                }
-            ],
+            "success": False,
+            "result": None,
+            "console_logs": [],
             "execution_context": "Runtime.evaluate",
+            "error": (
+                f"No live WebView CDP WebSocket connected on 127.0.0.1:{self.port}; "
+                "refusing to fabricate evaluation output."
+            ),
         }
 
     def inspect_javascript_bridges(

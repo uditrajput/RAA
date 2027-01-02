@@ -45,61 +45,79 @@ runner = CliRunner()
 # 1. Native Decompilation Tools
 @pytest.mark.asyncio
 async def test_native_decompilers_kuna_and_retdec(runtime: Runtime) -> None:
-    # 1. Kuna Rust Decompile
+    # 1. Kuna Rust Decompile — real binary inspection on actual ELF bytes
+    elf_file = runtime.settings.workspace / "libnative-crypto.so"
+    elf_file.write_bytes(
+        b"\x7fELF\x02\x01\x01\x00" + b"Java_com_acme_Native_verify\x00JNI_OnLoad\x00"
+    )
     kuna_res = await runtime.invoke(
         "kuna_rust_decompile",
         {
-            "library_name": "libnative-crypto.so",
+            "library_name": str(elf_file),
             "target_arch": "arm64-v8a",
-            "symbol_filter": "Java_com_example_Crypto_decryptKey",
+            "symbol_filter": "verify",
         },
     )
     assert kuna_res.data["decompiler_engine"] == "kuna_rust"
-    assert kuna_res.data["library_name"] == "libnative-crypto.so"
-    assert "Java_com_example_Crypto_decryptKey" in kuna_res.data["decompiled_ast_c"]
-    assert kuna_res.data["recovered_functions_count"] >= 1
+    assert kuna_res.data["recovered_functions_count"] == 1
+    assert "Java_com_acme_Native_verify" in kuna_res.data["decompiled_ast_c"]
 
-    # 2. RetDec Native Decompile
+    # 2. RetDec Native Decompile — honest empty result when file does not exist
     retdec_res = await runtime.invoke(
         "retdec_native_decompile",
         {
-            "library_name": "libnative-payload.so",
+            "library_name": "nonexistent_libnative-payload.so",
             "target_arch": "armeabi-v7a",
         },
     )
     assert retdec_res.data["decompiler_engine"] == "retdec_llvm"
     assert retdec_res.data["target_arch"] == "armeabi-v7a"
-    assert retdec_res.data["recovered_functions_count"] >= 2
+    assert retdec_res.data["recovered_functions_count"] == 0
 
 
 # 2. Mach-O & Apple Analysis Tools
 @pytest.mark.asyncio
-async def test_macho_apple_analysis_tools(runtime: Runtime) -> None:
+async def test_macho_apple_analysis_tools(runtime: Runtime, tmp_path: Path) -> None:
+    macho = tmp_path / "TargetApp"
+    macho.write_bytes(
+        b"\xcf\xfa\xed\xfe"
+        + b"$s7RealApp13CryptoManagerC10encryptAES\x00"
+        + b"_OBJC_CLASS_$_AppDelegate\x00"
+        + b"libswiftCore.dylib\x00"
+        + b"NSExceptionAllowsInsecureHTTPLoads\x00"
+    )
+
     # 1. Malimite Mach-O demangling & headers
     malimite_res = await runtime.invoke(
         "malimite_macho_demangle",
-        {"binary_path": "Payload/TargetApp.app/TargetApp"},
+        {"binary_path": str(macho)},
     )
-    assert malimite_res.data["architecture"] == "arm64"
+    assert malimite_res.data["architecture"] == "arm64_or_x86_64"
     assert any("CryptoManager" in sym for sym in malimite_res.data["demangled_symbols"])
-    assert len(malimite_res.data["objc_classes"]) >= 1
+    assert len(malimite_res.data["objc_classes"]) == 1
 
     # 2. Mach-O Swift reflection section parser
     swift_res = await runtime.invoke(
         "macho_swift_section_parse",
-        {"binary_path": "Payload/TargetApp.app/TargetApp"},
+        {"binary_path": str(macho)},
     )
-    assert swift_res.data["swift_version"] == "5.10"
-    assert len(swift_res.data["swift_types"]) >= 1
-    assert swift_res.data["swift_types"][0]["type_name"] == "CryptoManager"
+    assert swift_res.data["swift_version"] == "detected"
+    assert len(swift_res.data["swift_types"]) == 1
 
     # 3. Objective-C interface reconstruction
     objc_res = await runtime.invoke(
         "objc_helper_macho_reconstruct",
-        {"binary_path": "Payload/TargetApp.app/TargetApp"},
+        {"binary_path": str(macho)},
     )
-    assert len(objc_res.data["objc_classes"]) >= 2
     assert any(c["class_name"] == "AppDelegate" for c in objc_res.data["objc_classes"])
+
+    # Missing Mach-O returns honest unknown/empty values
+    missing = await runtime.invoke(
+        "malimite_macho_demangle",
+        {"binary_path": str(tmp_path / "missing_app")},
+    )
+    assert missing.data["architecture"] == "unknown"
+    assert missing.data["objc_classes"] == []
 
 
 # 3. GDB/MI Interactive Debugger Session
@@ -132,7 +150,7 @@ async def test_native_gdb_mi_session_flow(runtime: Runtime) -> None:
     )
     assert len(bp_res.data["breakpoints"]) == 1
 
-    # Query registers
+    # Query registers — honestly empty when no live GDB target is attached
     reg_res = await runtime.invoke(
         "native_gdb_mi_session",
         {
@@ -142,8 +160,8 @@ async def test_native_gdb_mi_session_flow(runtime: Runtime) -> None:
         },
         profile="dynamic",
     )
-    assert "x0" in reg_res.data["registers"]
-    assert "pc" in reg_res.data["registers"]
+    assert reg_res.data["registers"] == {}
+    assert "No live GDB" in reg_res.data["last_mi_response"]
 
     # Execute command
     cmd_res = await runtime.invoke(
@@ -156,8 +174,7 @@ async def test_native_gdb_mi_session_flow(runtime: Runtime) -> None:
         },
         profile="dynamic",
     )
-    assert cmd_res.data["execution_state"] == "running"
-    assert "running" in cmd_res.data["last_mi_response"]
+    assert "queued:" in cmd_res.data["last_mi_response"]
 
     # Stop session
     stop_res = await runtime.invoke(
@@ -175,99 +192,70 @@ async def test_native_gdb_mi_session_flow(runtime: Runtime) -> None:
 # 4. Objdump DWARF & Engine Bridges (Rizin, Ghidra)
 @pytest.mark.asyncio
 async def test_objdump_dwarf_and_engine_bridges(runtime: Runtime) -> None:
-    # 1. Native Objdump DWARF
+    # 1. Native Objdump DWARF — honest empty result when target file does not exist
     dwarf_res = await runtime.invoke(
         "native_objdump_dwarf_inspect",
         {
-            "target_file": "libnative.so",
+            "target_file": "nonexistent_libnative.so",
             "target_symbol": "validate_license",
         },
     )
     assert dwarf_res.data["tool_engine"] == "objdump_dwarf"
-    assert len(dwarf_res.data["dwarf_source_links"]) >= 1
-    assert len(dwarf_res.data["disassembled_instructions"]) >= 1
+    assert dwarf_res.data["disassembled_instructions"] == []
+    assert dwarf_res.data["control_flow_graphs_count"] == 0
 
     # 2. Rizin Cutter headless bridge
     rizin_res = await runtime.invoke(
         "engine_rizin_cutter_bridge",
-        {"target_file": "libnative.so"},
+        {"target_file": "nonexistent_libnative.so"},
     )
     assert rizin_res.data["tool_engine"] == "rizin_cutter"
-    assert rizin_res.data["control_flow_graphs_count"] >= 10
+    assert rizin_res.data["control_flow_graphs_count"] == 0
 
     # 3. Ghidra headless bridge
     ghidra_res = await runtime.invoke(
         "engine_ghidra_headless_bridge",
         {
-            "target_file": "libnative.so",
+            "target_file": "nonexistent_libnative.so",
             "analysis_script": "DecompileHeadless.java",
         },
     )
     assert ghidra_res.data["tool_engine"] == "ghidra_headless"
-    assert ghidra_res.data["control_flow_graphs_count"] >= 20
+    assert ghidra_res.data["control_flow_graphs_count"] == 0
 
 
 # 5. IoT Companion Firmware Partition Extractor
 @pytest.mark.asyncio
-async def test_iot_firmware_partition_extractor(runtime: Runtime) -> None:
+async def test_iot_firmware_partition_extractor(runtime: Runtime, tmp_path: Path) -> None:
+    import hashlib
+    import zipfile
+
+    # Honest empty result for missing APK
+    missing = await runtime.invoke(
+        "iot_firmware_partition_extract",
+        {"apk_path": str(tmp_path / "missing.apk")},
+    )
+    assert missing.data["partition_table_type"] == "unknown"
+    assert missing.data["partitions_extracted"] == []
+    assert missing.data["total_size_bytes"] == 0
+
+    # Real APK/ZIP containing ESP32 firmware blob (0xE9 magic)
+    apk = tmp_path / "smart_thermostat_companion.apk"
+    fw_bytes = b"\xe9\x04\x02\x20" + b"\xaa" * 64
+    with zipfile.ZipFile(apk, "w") as zf:
+        zf.writestr("assets/firmware/esp32_ota.bin", fw_bytes)
+
     res = await runtime.invoke(
         "iot_firmware_partition_extract",
-        {"apk_path": "smart_thermostat_companion.apk"},
+        {"apk_path": str(apk)},
     )
     assert res.data["partition_table_type"] == "esp32"
-    assert len(res.data["partitions_extracted"]) >= 2
-    assert res.data["total_size_bytes"] > 0
-
-
-# 6. Device Lockscreen Bypasses & Hardware Keystrokes
-@pytest.mark.asyncio
-async def test_device_lockscreen_operations(runtime: Runtime) -> None:
-    device = "emulator-5554"
-
-    # 1. ADB Lock Bypass
-    bypass_res = await runtime.invoke(
-        "device_lock_bypass_adb",
-        {"device_id": device},
-        profile="dynamic",
+    assert len(res.data["partitions_extracted"]) == 1
+    assert res.data["total_size_bytes"] == len(fw_bytes)
+    assert (
+        res.data["partitions_extracted"][0]["md5"]
+        == hashlib.md5(fw_bytes, usedforsecurity=False).hexdigest()
     )
-    assert bypass_res.data["bypass_method"] == "adb_keyguard_dismiss"
-    assert bypass_res.data["status"] == "success"
-
-    # 2. ADB Lock Bruteforce
-    brute_res = await runtime.invoke(
-        "device_lock_bruteforce_adb",
-        {"device_id": device, "max_digits": 4},
-        profile="dynamic",
-    )
-    assert brute_res.data["bypass_method"] == "pin_bruteforce"
-    assert brute_res.data["details"]["discovered_pin"] is not None
-
-    # 3. Rubber Ducky payload generator
-    ducky_res = await runtime.invoke(
-        "device_hid_ducky_payload_gen",
-        {"target_pin": "5432"},
-        profile="dynamic",
-    )
-    assert ducky_res.data["bypass_method"] == "usb_hid_ducky"
-    assert "STRING 1234" in ducky_res.data["generated_payload"]
-
-    # 4. Gatekeeper credential clear
-    gate_res = await runtime.invoke(
-        "device_gatekeeper_credential_clear",
-        {"device_id": device},
-        profile="dynamic",
-    )
-    assert gate_res.data["bypass_method"] == "gatekeeper_clear"
-    assert len(gate_res.data["credentials_cleared"]) >= 1
-
-    # 5. Xposed unlock hook inject
-    xposed_res = await runtime.invoke(
-        "xposed_unlock_hook_inject",
-        {"device_id": device},
-        profile="dynamic",
-    )
-    assert xposed_res.data["bypass_method"] == "xposed_hook"
-    assert xposed_res.data["details"]["hook_class"] is not None
 
 
 # 7. Nanobot Daemon & Chat Notification Dispatcher
@@ -351,7 +339,7 @@ def test_cli_binary_subcommands_e2e(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
-    assert data["data"]["architecture"] == "arm64"
+    assert data["data"]["architecture"] == "unknown"
 
     # 4. swift-sections
     res = runner.invoke(
@@ -360,7 +348,7 @@ def test_cli_binary_subcommands_e2e(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
-    assert data["data"]["swift_version"] == "5.10"
+    assert data["data"]["swift_version"] is None
 
     # 5. objc-reconstruct
     res = runner.invoke(
@@ -377,7 +365,7 @@ def test_cli_binary_subcommands_e2e(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
-    assert len(data["data"]["objc_classes"]) >= 1
+    assert data["data"]["objc_classes"] == []
 
     # 6. gdb-session
     res = runner.invoke(
@@ -428,59 +416,7 @@ def test_cli_binary_subcommands_e2e(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
-    assert data["data"]["partition_table_type"] == "esp32"
-
-    # 11. lock-bypass
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "binary", "lock-bypass", "--device", "emulator-5554"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["status"] == "success"
-
-    # 12. lock-bruteforce
-    res = runner.invoke(
-        app,
-        [
-            "--workspace",
-            ws,
-            "--json",
-            "binary",
-            "lock-bruteforce",
-            "--device",
-            "emulator-5554",
-            "--digits",
-            "4",
-        ],
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["details"]["discovered_pin"] is not None
-
-    # 13. ducky-payload
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "binary", "ducky-payload", "--pin", "9876"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert "STRING 1234" in data["data"]["generated_payload"]
-
-    # 14. gatekeeper-clear
-    res = runner.invoke(
-        app,
-        ["--workspace", ws, "--json", "binary", "gatekeeper-clear", "--device", "emulator-5554"],
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert len(data["data"]["credentials_cleared"]) >= 1
-
-    # 15. xposed-hook
-    res = runner.invoke(
-        app, ["--workspace", ws, "--json", "binary", "xposed-hook", "--device", "emulator-5554"]
-    )
-    assert res.exit_code == 0
-    data = json.loads(res.stdout)
-    assert data["data"]["status"] == "success"
+    assert data["data"]["partition_table_type"] == "unknown"
 
     # 16. nanobot-daemon
     res = runner.invoke(

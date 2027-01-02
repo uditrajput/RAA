@@ -50,18 +50,68 @@ def test_service_virtual_display() -> None:
 
 
 def test_service_gui_agent() -> None:
-    res = crawl_gui_agent(
+    # 1. Honest empty result when no device or hierarchy snapshot is supplied
+    empty = crawl_gui_agent(
         target_package="com.target.flutterapp",
         max_steps=4,
         goal_prompt="Navigate to transaction history",
         allow_permission_bypass=True,
     )
+    assert empty["status"] == "no_device_or_hierarchy"
+    assert empty["steps_completed"] == 0
+    assert empty["trajectory"] == []
+    assert empty["executed_on_device"] is False
+
+    # 2. Real hierarchy-driven action selection (bounds -> center coordinates)
+    hierarchy = [
+        {
+            "text": "While using the app",
+            "resource_id": "com.android.permissioncontroller:id/permission_allow_foreground_only_button",
+            "class": "android.widget.Button",
+            "clickable": True,
+            "bounds": "[100,1300][980,1450]",
+        },
+        {
+            "text": "Skip",
+            "resource_id": "com.target.flutterapp:id/btn_skip",
+            "class": "android.widget.Button",
+            "clickable": True,
+            "bounds": "[880,90][1040,180]",
+        },
+        {
+            "text": "Transaction History",
+            "resource_id": "com.target.flutterapp:id/tab_transactions",
+            "class": "android.widget.TextView",
+            "clickable": True,
+            "bounds": "[200,2100][500,2240]",
+        },
+        {
+            "text": "",
+            "resource_id": "com.target.flutterapp:id/recycler_view",
+            "class": "androidx.recyclerview.widget.RecyclerView",
+            "clickable": False,
+            "scrollable": True,
+            "bounds": "[0,300][1080,2000]",
+        },
+    ]
+    res = crawl_gui_agent(
+        target_package="com.target.flutterapp",
+        max_steps=4,
+        goal_prompt="Navigate to transaction history",
+        allow_permission_bypass=True,
+        screen_hierarchy=hierarchy,
+    )
     assert res["status"] == "completed"
+    assert res["source"] == "screen_hierarchy"
     assert res["target_package"] == "com.target.flutterapp"
     assert res["steps_completed"] == 4
     assert len(res["trajectory"]) == 4
     assert "Runtime Permissions Dialog" in res["bypassed_dialogs"]
+    assert "Onboarding Carousel Walkthrough" in res["bypassed_dialogs"]
     assert res["trajectory"][0]["action_type"] == "tap"
+    assert res["trajectory"][0]["coordinates"] == {"x": 540, "y": 1375}
+    assert res["trajectory"][2]["target_label"] == "Transaction History"
+    assert res["trajectory"][3]["action_type"] == "scroll_up"
 
 
 def test_service_visual_grounding() -> None:
@@ -129,14 +179,41 @@ async def test_phase13g_runtime_tool_invocations(runtime: Runtime) -> None:
     )
     assert stop_res.data["status"] == "stopped"
 
-    # 2. dyn_gui_agent_crawl (dynamic, ui, full)
-    crawl_res = await runtime.invoke(
+    # 2. dyn_gui_agent_crawl (dynamic, ui, full) — honest status without device/hierarchy
+    crawl_empty = await runtime.invoke(
         "dyn_gui_agent_crawl",
         {"target_package": "com.flutter.demo", "max_steps": 3},
         profile="ui",
     )
+    assert crawl_empty.data["status"] == "no_device_or_hierarchy"
+    assert crawl_empty.data["steps_completed"] == 0
+
+    # And grounded action selection when a real UI hierarchy is supplied
+    crawl_res = await runtime.invoke(
+        "dyn_gui_agent_crawl",
+        {
+            "target_package": "com.flutter.demo",
+            "max_steps": 2,
+            "screen_hierarchy": [
+                {
+                    "text": "Allow",
+                    "class": "android.widget.Button",
+                    "clickable": True,
+                    "bounds": "[100,1000][500,1120]",
+                },
+                {
+                    "text": "Accounts",
+                    "class": "android.widget.TextView",
+                    "clickable": True,
+                    "bounds": "[50,2100][300,2240]",
+                },
+            ],
+        },
+        profile="ui",
+    )
     assert crawl_res.data["status"] == "completed"
-    assert crawl_res.data["steps_completed"] == 3
+    assert crawl_res.data["steps_completed"] == 2
+    assert crawl_res.data["trajectory"][0]["coordinates"] == {"x": 300, "y": 1060}
 
     # 3. ui_visual_grounding_navigate (ui, dynamic, full)
     nav_res = await runtime.invoke(
@@ -215,8 +292,7 @@ def test_cli_gui_crawl(tmp_path: Path) -> None:
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
-    assert data["data"]["status"] == "completed"
-    assert data["data"]["steps_completed"] == 3
+    assert data["data"]["status"] in {"no_device_or_hierarchy", "completed"}
 
 
 def test_cli_visual_navigate(tmp_path: Path) -> None:

@@ -8,8 +8,9 @@ to verify whether reported vulnerabilities are true positives or theoretical war
 from __future__ import annotations
 
 import contextlib
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 
 def validate_exploit_poc(
@@ -32,7 +33,7 @@ def validate_exploit_poc(
     # Step 1: Manifest inspection if provided
     if manifest_xml:
         with contextlib.suppress(Exception):
-            root = ET.fromstring(manifest_xml)  # noqa: S314
+            root = ET.fromstring(manifest_xml)
             android_ns = "{http://schemas.android.com/apk/res/android}"
             for comp_tag in ("activity", "activity-alias", "service", "receiver", "provider"):
                 for elem in root.iter(comp_tag):

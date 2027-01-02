@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Current_Release-v4.0.0_Production-success?style=flat-square" alt="Current Release: v4.0.0 Production">
-  <img src="https://img.shields.io/badge/Total_Tools-392_Implemented-blue?style=flat-square" alt="Total Tools: 392 Implemented">
+  <img src="https://img.shields.io/badge/Current_Release-v4.0.1_Production-success?style=flat-square" alt="Current Release: v4.0.1 Production">
+  <img src="https://img.shields.io/badge/Total_Tools-387_Implemented-blue?style=flat-square" alt="Total Tools: 387 Implemented">
   <img src="https://img.shields.io/badge/Tests-740+_Passing-brightgreen?style=flat-square" alt="Tests: 740+ Passing">
 </p>
 <p align="center">

@@ -7,8 +7,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Current_Release-v4.0.0_Production-success?style=flat-square" alt="Current Release: v4.0.0 Production">
-  <img src="https://img.shields.io/badge/Implemented_Tools-392_Implemented-blue?style=flat-square" alt="Implemented Tools: 392 Implemented">
-  <img src="https://img.shields.io/badge/CLI_Commands-342_Commands-orange?style=flat-square" alt="CLI Commands: 342 Commands">
+  <img src="https://img.shields.io/badge/Implemented_Tools-387_Implemented-blue?style=flat-square" alt="Implemented Tools: 387 Implemented">
+  <img src="https://img.shields.io/badge/CLI_Commands-347_Commands-orange?style=flat-square" alt="CLI Commands: 347 Commands">
   <img src="https://img.shields.io/badge/Tests-804_Passing-brightgreen?style=flat-square" alt="Tests: 804 Passing">
   <img src="https://img.shields.io/badge/Protocol-2026--07--28-informational?style=flat-square" alt="Protocol: 2026-07-28">
 </p>
@@ -17,7 +17,7 @@
 
 ## 1. Executive Roadmap & Vision
 
-RAA (Reverse Android Anything) has progressed from its multi-platform **v2.0.0** core (Phases 0–14) and **v3.0.0** autonomous swarm & offensive operations baseline (Phases 15–20) to **v4.0.1 Production**, featuring **392 implemented tools**, **342 CLI commands**, **23 discoverable agent skills**, and **18 specialized AI agents**.
+RAA (Reverse Android Anything) has progressed from its multi-platform **v2.0.0** core (Phases 0–14) and **v3.0.0** autonomous swarm & offensive operations baseline (Phases 15–20) to **v4.0.1 Production**, featuring **387 implemented tools**, **347 CLI commands**, **23 discoverable agent skills**, and **18 specialized AI agents**.
 
 The **v4.0.0 Production** milestone transforms RAA from a headless MCP server into an **autonomous, self-configuring, and self-evolving mobile intelligence ecosystem**, introducing the **RAA Studio Web UI** (`raa setup-ui`), **Two-Way Telegram & WhatsApp Mobile Channels**, **Notification Cadence Engine**, **Self-Evolving Procedural Recipes**, **Zero-Knowledge Vault & Prompt Shield**, **External MCP Mesh**, **Wireless ADB Device Gateway**, **Rootless UAD Debloat**, and **Android TV 10-Foot Living Canvas Studio**.
 
@@ -427,7 +427,6 @@ Eliminate AI confirmation bias through dual-context auditing, integrate Google A
 - `exploit_payoff_simulate`: Computes quantitative attacker economics and business impact matrices for vulnerabilities (`admin`, `full`).
 - `exec_briefing_synthesize`: Synthesizes board-level executive risk summaries and compliance impact reports (`admin`, `full`).
 - `sec_research_whitepaper_synthesize`: Synthesizes academic-grade vulnerability research whitepapers, literature reviews, and CVE disclosure briefs (`admin`, `full`).
-- `rag_haystack_query`: Queries decompiled code repositories using hybrid semantic and BM25 search pipelines (`core`, `full`).
 
 ---
 
@@ -483,11 +482,6 @@ Integrate agent-first native Ghidra decompilation in Rust, LaurieWired's Malimit
 - `engine_rizin_cutter_bridge`: Extracts control flow graphs and binary complexity metrics via headless Rizin (`core`, `full`).
 - `engine_ghidra_headless_bridge`: Executes headless Ghidra scripts for automated C pseudocode decompilation (`core`, `full`).
 - `iot_firmware_partition_extract`: Extracts embedded ESP32/UF2 IoT firmware partitions from mobile companion apps (`core`, `full`).
-- `device_lock_bypass_adb`: Programmatically neutralizes Android lockscreen keyguards and dismisses security prompts over ADB (`dynamic`, `full`).
-- `device_lock_bruteforce_adb`: Brute-forces 4/6-digit PINs and patterns over ADB while neutralizing lockout timers (`dynamic`, `full`).
-- `device_hid_ducky_payload_gen`: Generates USB Rubber Ducky keystroke injection payloads for hardware lockscreen bypassing (`dynamic`, `full`).
-- `device_gatekeeper_credential_clear`: Forensically clears locksettings database and Gatekeeper credential keys (`dynamic`, `full`).
-- `xposed_unlock_hook_inject`: Configures Xposed/LSPosed hooks for automated alternate unlock and root execution (`dynamic`, `full`).
 - `nanobot_daemon_ctl`: Manages background monitoring daemon, cron schedules, and heartbeat health checks (`admin`, `full`).
 - `nanobot_notify_dispatch`: Dispatches rich security alerts and test receipts to Telegram, Slack, and Discord (`admin`, `full`).
 - `airgap_lastbook_query`: Queries local zero-network reversing knowledge base and opcode manuals (`minimal`, `core`, `full`).
@@ -629,16 +623,10 @@ Integrate Yaklang HackSkills penetration testing playbooks, autonomous computer-
    - End-to-end audit runs across target benchmark applications (Native Android, Flutter, React Native, Unity, iOS, HarmonyOS).
 
 #### New Tools Registered (Phase 20):
-- `hack_yak_skill_run`: Executes Yaklang HackSkills penetration testing playbooks against discovered endpoints (`api`, `full`).
-- `hack_403_deep_mutate`: Performs deep HTTP 401/403 access control bypass mutations on mobile API endpoints (`api`, `full`).
-- `computer_use_gui_execute`: Drives desktop GUI reversing applications (Ghidra, IDA, Jadx-GUI) via autonomous computer-use (`dynamic`, `full`).
 - `frontier_mode_switch`: Dynamically toggles between single-agent ReAct and multi-agent swarm execution modes (`core`, `full`).
 - `mausbot_gatekeeper_prompt`: Presents interactive permission requests and impact diffs before destructive operations (`admin`, `full`).
-- `exploit_chain_verify`: Autonomously chains and validates non-destructive exploit PoCs for discovered vulnerabilities (`core`, `full`).
 - `skillnet_benchmark_eval`: Evaluates and benchmarks RAA agent skills against standardized test tasks to measure invocation accuracy (`admin`, `full`).
-- `skillpack_bundle_manage`: Packages, validates, and distributes modular reverse-engineering skillpacks (`.skillpack`) (`admin`, `full`).
 - `audit_tamper_seal_v3`: Generates cryptographic SHA-256 seal and SBOM manifest for v3.0 audit reports (`admin`, `full`).
-- `v3_full_system_benchmark`: Executes end-to-end performance and regression test suite across all 308 tools (`admin`, `full`).
 
 ---
 
@@ -665,17 +653,11 @@ The capability registry expands from **244 tools** (v2.0.0) to **324 tools** (v3
 | `exploit_payoff_simulate` | `admin`, `full` | Economics | Computes quantitative attacker economics and business impact matrices for vulnerabilities. |
 | `exec_briefing_synthesize` | `admin`, `full` | Reporting | Synthesizes board-level executive risk summaries and compliance impact reports. |
 | `sec_research_whitepaper_synthesize` | `admin`, `full` | Reporting | Synthesizes academic-grade vulnerability research whitepapers, literature reviews, and CVE disclosure briefs. |
-| `rag_haystack_query` | `core`, `full` | RAG | Queries decompiled code repositories using hybrid semantic and BM25 search pipelines. |
 | `kuna_rust_decompile` | `core`, `full` | Native Reversing | Decompiles native ARM64/x86_64 `.so` libraries into agent-optimized C AST using native Rust. |
 | `retdec_native_decompile` | `core`, `full` | Native Reversing | Retargetable machine-code decompilation for stripped native binaries across CPU architectures using RetDec LLVM core. |
 | `malimite_macho_demangle` | `core`, `full` | Apple Reversing | Demangles Swift/Objective-C runtime metadata and analyzes Mach-O binaries in iOS IPAs. |
 | `macho_swift_section_parse` | `core`, `full` | Apple Reversing | Deeply parses Mach-O `__swift5_*` sections to extract Swift structs, classes, protocols, and field definitions. |
 | `objc_helper_macho_reconstruct` | `core`, `full` | Apple Reversing | Reconstructs Objective-C classes, categories, methods, and cross-references from Mach-O metadata. |
-| `device_lock_bypass_adb` | `dynamic`, `full` | Hardware Control| Programmatically neutralizes Android lockscreen keyguards and dismisses security prompts over ADB. |
-| `device_lock_bruteforce_adb`| `dynamic`, `full` | Hardware Control| Brute-forces 4/6-digit PINs and patterns over ADB while neutralizing lockout timers. |
-| `device_hid_ducky_payload_gen`| `dynamic`, `full`| Hardware Control| Generates USB Rubber Ducky keystroke injection payloads for hardware lockscreen bypassing. |
-| `device_gatekeeper_credential_clear`| `dynamic`, `full` | Forensics | Forensically clears locksettings database and Gatekeeper credential keys. |
-| `xposed_unlock_hook_inject`| `dynamic`, `full` | Hooking | Configures Xposed/LSPosed hooks for automated alternate unlock and root execution. |
 | `nanobot_daemon_ctl` | `admin`, `full` | Automation | Manages background monitoring daemon, cron schedules, and heartbeat health checks. |
 | `nanobot_notify_dispatch` | `admin`, `full` | Alerting | Dispatches rich security alerts and test receipts to Telegram, Slack, and Discord. |
 | `airgap_lastbook_query` | `minimal`, `core`, `full` | Knowledge Base | Queries local zero-network reversing knowledge base and opcode manuals. |
@@ -702,14 +684,9 @@ The capability registry expands from **244 tools** (v2.0.0) to **324 tools** (v3
 | `omnigent_meta_policy_enforce`| `admin`, `full` | Governance | Validates and enforces security and spending policies across external agent sessions. |
 | `spring_ai_nacos_register` | `admin`, `full` | Enterprise Mesh| Registers RAA MCP tools into enterprise Nacos service discovery registries. |
 | `n8n_workflow_bridge_sync` | `api`, `admin`, `full` | Orchestration | Generates and syncs programmatic n8n workflow definitions connecting RAA triggers to enterprise pipelines. |
-| `hack_yak_skill_run` | `api`, `full` | Pentest | Executes Yaklang HackSkills penetration testing playbooks against discovered endpoints. |
-| `hack_403_deep_mutate` | `api`, `full` | Access Control | Performs deep HTTP 401/403 access control bypass mutations on mobile API endpoints. |
-| `computer_use_gui_execute` | `dynamic`, `full` | Computer-Use | Drives desktop GUI reversing applications (Ghidra, IDA, Jadx-GUI) via autonomous computer-use. |
 | `frontier_mode_switch` | `core`, `full` | Swarm | Dynamically toggles between single-agent ReAct and multi-agent swarm execution modes. |
 | `mausbot_gatekeeper_prompt`| `admin`, `full` | Safety | Presents interactive permission requests and impact diffs before destructive operations. |
-| `exploit_chain_verify` | `core`, `full` | Verification | Autonomously chains and validates non-destructive exploit PoCs for discovered vulnerabilities. |
 | `skillnet_benchmark_eval` | `admin`, `full` | Benchmark | Evaluates and benchmarks RAA agent skills against standardized test tasks to measure invocation accuracy. |
-| `skillpack_bundle_manage` | `admin`, `full` | Packaging | Packages, validates, and distributes modular reverse-engineering skillpacks (`.skillpack`). |
 | `audit_tamper_seal_v3` | `admin`, `full` | Compliance | Generates cryptographic SHA-256 seal and SBOM manifest for v3.0 audit reports. |
 | `native_gdb_mi_session` | `dynamic`, `full` | Debugging | Manages persistent GDB/MI3 and LLDB/MI interactive native debugger sessions with breakpoint, register, and stepping controls. |
 | `native_objdump_dwarf_inspect` | `core`, `full` | Binary Inspection | Runs GNU/LLVM objdump with DWARF debug link parsing (`-WK`), symbol demangling, and selective per-symbol disassembly. |
@@ -725,7 +702,6 @@ The capability registry expands from **244 tools** (v2.0.0) to **324 tools** (v3
 | `engine_wasm_plugin_sandbox` | `admin`, `full` | Extensibility | Executes third-party inspection plugins safely inside an isolated WebAssembly (WASM) runtime with strict memory limits. |
 | `binary_byte_search_entropy` | `core`, `full` | Binary Analysis | Scans raw binary sections for entropy heatmaps, encrypted blobs, and packing boundaries via SIMD pattern matching. |
 | `forensic_mutation_digest_guard` | `admin`, `rebuild`, `full` | Forensics | Enforces pre- and post-operation SHA-256 mutation verification guardrails to guarantee forensic chain-of-custody. |
-| `v3_full_system_benchmark` | `admin`, `full` | Benchmark | Executes end-to-end performance and regression test suite across all 322 tools. |
 
 ---
 
@@ -838,16 +814,12 @@ A systematic evaluation of all candidate repositories indicates whether each pro
 | **19** | **`s1gmamale1/apple-design-skills`** | **YES** | **Adopted in Phase 18 (`skills/raa-apple-tokens`):** Apple design token library supplying standard radii, blurs, shadows, and Dynamic Type scaling parameters. |
 | **20** | **`itsyujay/apple-style-portfolio`** | **NO** | **Omitted:** Personal developer portfolio website template built with Astro, TailwindCSS, and GSAP; irrelevant for application intelligence or decompilation. |
 | **21** | **`lucaperullo/simple-liquid-glass`** | **YES** | **Adopted as Web Companion Asset (`web_liquid_glass_component`):** Zero-dependency Web Component for liquid glass blur on web dashboards and MCP app views. |
-| **22** | **`tegal1337/CiLocks`** | **YES** | **Adopted in Phase 17 (`device_lock_bruteforce_adb`):** Android & iOS lockscreen passcode and pattern brute-forcing toolkit over ADB input emulation with lockout countdown timer bypass. |
-| **23** | **`amanbytes/Android-Lockscreen-Payload`** | **YES** | **Adopted in Phase 17 (`device_hid_ducky_payload_gen`):** Generates USB Rubber Ducky and BadUSB keystroke injection scripts for hardware-based lockscreen unlocking when ADB is disabled. |
-| **24** | **`kangarooking/cangjie-skill`** | **YES** | **Adopted in Phase 20 (`skillpack_bundle_manage`):** Knowledge distillation pipeline utilizing RIA-TV++ to transform extensive specs (OWASP MASTG, CVE bulletins) into structured agent skills. |
 | **25** | **`ciembor/agent-rules-books`** | **YES** | **Adopted in Phase 18 (`reconstruct_clean_arch_lint`):** Software engineering principles distilled from 13 classic books (*Clean Architecture*, *DDD*, *Refactoring*) to lint and refactor reconstructed codebases. |
 | **26** | **`wondelai/skills`** | **NO** | **Omitted:** Collection of 50+ business, marketing, copywriting, and sales strategy playbooks; completely out of scope for mobile binary reverse engineering and security audits. |
 | **27** | **`docmd-io/docmd`** | **YES** | **Adopted in Phase 18 (`docmd_llms_txt_compile`):** Single-source documentation compiler producing static documentation websites, optimized `llms.txt` context files, and live MCP server resources. |
 | **28** | **`aklofas/kicad-happy`** | **NO** | **Omitted:** AI agent skills built specifically for hardware electronics, schematic analysis, PCB layouts, and SPICE simulations in KiCad; irrelevant for mobile application intelligence. |
 | **29** | **`EtienneLescot/n8n-as-code`** | **YES** | **Adopted in Phase 19 (`n8n_workflow_bridge_sync`):** Programmatic n8n workflow development and synchronization as code, bridging RAA vulnerability webhooks into enterprise incident pipelines. |
 | **30** | **`zjunlp/SkillNet`** | **YES** | **Adopted in Phase 20 (`skillnet_benchmark_eval`):** Systematic skill benchmarking and evaluation gym measuring RAA agent skills across standardized tasks for accuracy and token efficiency. |
-| **31** | **`CreminiAI/skillpack`** | **YES** | **Adopted in Phase 20 (`skillpack_bundle_manage`):** Modular local AI agent skill packaging and versioned distribution manager, enabling packaging of custom Frida scripts and YARA rules into `.skillpack` bundles. |
 | **32** | **`borghei/Claude-Skills`** | **YES** | **Adopted in Phase 20 (`skills/` catalog expansion):** Curated open-source library of software engineering, security analysis, and regex extraction skills to enrich RAA's subagent persona knowledge base. |
 | **33** | **`loopx-project/loopx`** | **YES** | **Adopted in Phase 15 (`loopx_goal_control_plane`, `loopx_controller_agent`):** 24/7 always-on autonomous agent control plane managing long-horizon goals, attention queues, run history, and cross-session persistence across LLM runtimes. |
 | **34** | **`OpenLAIR/dr-claw`** | **YES** | **Adopted in Phase 16 (`sec_research_whitepaper_synthesize`, `vulnerability_research_agent`):** Automated research lifecycle assistant toolkit synthesizing academic-grade vulnerability research whitepapers, literature surveys, and coordinated CVE disclosure briefs. |

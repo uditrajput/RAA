@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import contextlib
 import re
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 # Containers that are purely structural and safe to collapse if they carry no direct interaction
 DECORATIVE_CLASSES = {
@@ -50,7 +51,7 @@ def prune_ax_tree(
 
     if hierarchy_xml:
         with contextlib.suppress(Exception):
-            root = ET.fromstring(hierarchy_xml)  # noqa: S314
+            root = ET.fromstring(hierarchy_xml)
             element_index = 0
 
             for node in root.iter():

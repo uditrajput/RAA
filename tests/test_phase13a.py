@@ -106,12 +106,25 @@ def test_webview_cdp_session() -> None:
     )
     cmd = session.get_forward_command(pid=1234)
     assert "adb forward tcp:9222 localabstract:webview_devtools_remote_1234" in cmd
-    targets = session.discover_targets()
-    assert len(targets) >= 1
+    # Without a live DevTools socket, discover_targets honestly returns []
+    assert session.discover_targets() == []
+    # With a real JSON target payload, it parses dynamically
+    targets = session.discover_targets(
+        raw_targets_json=(
+            '[{"id":"wv1","title":"Checkout","type":"page","url":"https://app.internal/pay"}]'
+        )
+    )
+    assert len(targets) == 1
     assert targets[0]["type"] == "page"
+    assert targets[0]["url"] == "https://app.internal/pay"
 
-    eval_res = session.evaluate_javascript("document.title")
+    # Without a live CDP connection, evaluate_javascript honestly reports failure
+    eval_live = session.evaluate_javascript("document.title")
+    assert eval_live["success"] is False
+    # When a caller supplies an evaluation result, it returns that value
+    eval_res = session.evaluate_javascript("document.title", mock_result="Checkout")
     assert eval_res["success"] is True
+    assert eval_res["result"] == "Checkout"
 
     bridges = session.inspect_javascript_bridges(
         dex_strings=["@JavascriptInterface", "addJavascriptInterface"]

@@ -8,8 +8,9 @@ element handles with center tap coordinates for token-efficient agent control.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 from raa.errors import InvalidArgumentsError, InvalidArtifactError
 
@@ -52,7 +53,7 @@ def _collect_xml_nodes(xml_text: str) -> list[dict[str, Any]]:
     if "<!DOCTYPE" in xml_text or "<!ENTITY" in xml_text:
         raise InvalidArtifactError("XML DOCTYPE/ENTITY declarations are not permitted.")
     try:
-        root = ET.fromstring(xml_text)  # noqa: S314
+        root = ET.fromstring(xml_text)
     except ET.ParseError as exc:
         raise InvalidArtifactError(f"Invalid UI hierarchy XML: {exc}") from exc
 

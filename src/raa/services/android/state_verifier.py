@@ -17,17 +17,26 @@ def verify_gui_state(
     transition_action: str | None = None,
     match_tolerance: float = 0.9,
 ) -> dict[str, Any]:
-    """Verify GUI agent state transitions against deterministic state machine schemas."""
-    curr = current_state or {
-        "activity": "MainActivity",
-        "visible_elements": ["login_button", "username_input", "password_input"],
-        "screen_title": "Sign In",
-    }
-    exp = expected_state or {
-        "activity": "MainActivity",
-        "visible_elements": ["login_button", "username_input", "password_input"],
-        "screen_title": "Sign In",
-    }
+    """Verify GUI agent state transitions against caller-supplied state schemas."""
+    if current_state is None or expected_state is None:
+        return {
+            "verified": False,
+            "parity_score": 0.0,
+            "match_tolerance": match_tolerance,
+            "activity_matches": False,
+            "title_matches": False,
+            "element_similarity": 0.0,
+            "transition_action": transition_action,
+            "missing_elements": [],
+            "unexpected_elements": [],
+            "current_activity": None,
+            "expected_activity": None,
+            "error": "Both current_state and expected_state are required for state verification.",
+            "evaluated_at": int(time.time()),
+        }
+
+    curr = current_state
+    exp = expected_state
 
     # Evaluate component match
     curr_elems = set(curr.get("visible_elements", []))

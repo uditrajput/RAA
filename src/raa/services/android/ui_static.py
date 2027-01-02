@@ -9,10 +9,11 @@ from __future__ import annotations
 import contextlib
 import logging
 import re
-import xml.etree.ElementTree as ET
 import zipfile
 from io import BytesIO
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 from raa.domain.dex import DexSummary
 from raa.domain.manifest import ManifestInfo
@@ -127,7 +128,7 @@ def parse_layout_regions(data: bytes, layout_name: str = "") -> list[UIRegion]:
 
     with contextlib.suppress(Exception):
         text = data.decode("utf-8", errors="replace")
-        root = ET.fromstring(text)  # noqa: S314
+        root = ET.fromstring(text)
         return _parse_xml_regions(root, layout_name)
 
     return []
@@ -273,7 +274,7 @@ def parse_navigation_graph(data: bytes, source_screen_id: str = "") -> list[Scre
 
     try:
         text = data.decode("utf-8", errors="replace")
-        root = ET.fromstring(text)  # noqa: S314
+        root = ET.fromstring(text)
 
         def _walk_xml(elem: ET.Element, curr_dest: str) -> None:
             tag = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag

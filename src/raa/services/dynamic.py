@@ -613,8 +613,10 @@ class DynamicService:
         goal_prompt: str = "Explore main user interface and trigger deep activities",
         allow_permission_bypass: bool = True,
         screen_hierarchy: list[dict[str, Any]] | None = None,
+        serial: str | None = None,
+        execute_actions: bool = False,
     ) -> dict[str, Any]:
-        """Execute autonomous GUI crawling using visual grounding and action reflection."""
+        """Execute hierarchy-grounded GUI crawling via caller snapshot or live ADB."""
         from raa.services.gui_agent import crawl_gui_agent
 
         return crawl_gui_agent(
@@ -623,6 +625,8 @@ class DynamicService:
             goal_prompt=goal_prompt,
             allow_permission_bypass=allow_permission_bypass,
             screen_hierarchy=screen_hierarchy,
+            serial=serial,
+            execute_actions=execute_actions,
         )
 
     def configure_termux(

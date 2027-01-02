@@ -1,10 +1,10 @@
 # RAA (Reverse Android Anything) — Tools Integration & Test Scenarios Matrix
 
 > **System Version:** RAA v4.0.0 Production  
-> **Total Implemented Capabilities:** 392 Tools  
+> **Total Implemented Capabilities:** 387 Tools  
 > **Supported Profiles:** `minimal`, `core`, `dynamic`, `api`, `ui`, `admin`, `swarm`, `full`  
 
-This document provides an exhaustive reference of all **392 tools integrated into RAA**, detailing:
+This document provides an exhaustive reference of all **387 tools integrated into RAA**, detailing:
 1. **Tool Purpose & Requirement Case:** In which operational or security scenarios the tool is needed.
 2. **Execution Profiles & Mutability:** Profile requirements and read-only annotations.
 3. **End-to-End Test Case Scenarios:** Verification methodologies ensuring zero-defect production reliability.
@@ -210,7 +210,6 @@ This document provides an exhaustive reference of all **392 tools integrated int
 | `audit_goldfish_adversarial_review` | **Adversarial Zero-Context Finding Verification**<br>Executes zero-context adversarial review on proposed claims to eliminate hallucination and confirmation bias. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify audit_goldfish_adversarial_review handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `exploit_payoff_simulate` | **Simulate Quantitative Exploit Economics Matrix**<br>Calculates quantitative exploit payoff matrices: evaluates attacker cost vs potential economic payoff. | `admin, full` | Read-Only | Verify exploit_payoff_simulate handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `fin_iap_billing_audit` | **Audit In-App Purchase and Billing Workflows**<br>Audits client-side receipt validation flaws, intent spoofing in payment callbacks, and unverified server responses. | `api, full` | Read-Only | Verify fin_iap_billing_audit handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `rag_haystack_query` | **Query Decompiled Code via Haystack RAG Pipeline**<br>Queries decompiled code repositories using hybrid semantic and sparse BM25 search pipelines. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify rag_haystack_query handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `reasoning_strategy_select` | **Select Optimal Cognitive Reasoning Paradigm**<br>Selects optimal agent reasoning paradigm (Fast ReAct, Plan-Solve, Debate) based on complexity and packing. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify reasoning_strategy_select handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 
 ## Diff Tools: Differential Binary, Manifest & Code Analysis
@@ -403,15 +402,9 @@ This document provides an exhaustive reference of all **392 tools integrated int
 | Tool Name | Title / Description | Profiles | Access Mode | Specific Test Scenario |
 |---|---|---|:---:|---|
 | `audit_tamper_seal_v3` | **v3.0 Tamper-Evident Report Seal & Final Manifest**<br>Generates cryptographic SHA-256 seal and CycloneDX 1.5 SBOM manifest for v3.0 production audit reports. | `admin, full` | Read-Only | Verify audit_tamper_seal_v3 handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `computer_use_gui_execute` | **Autonomous Computer-Use GUI Reversing Operator**<br>Operates desktop GUI reversing tools (Ghidra, IDA Pro, Jadx-GUI, Burp Suite) via autonomous OS computer-use. | `dynamic, full` | Read-Only | Verify computer_use_gui_execute handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `exploit_chain_verify` | **Non-Destructive Exploit PoC Chaining & Validator**<br>Autonomously chains and validates non-destructive exploit PoCs for discovered mobile vulnerabilities. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify exploit_chain_verify handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `frontier_mode_switch` | **FrontierAgent Dual ReAct / Swarm Switcher**<br>Dynamically toggles between high-speed single-agent ReAct loops and multi-agent collaborative swarms. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify frontier_mode_switch handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `hack_403_deep_mutate` | **Deep HTTP 401/403 Access Control Bypass Mutator**<br>Performs deep HTTP access control bypass mutations (header spoofing, path normalization, verb tunneling). | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify hack_403_deep_mutate handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `hack_yak_skill_run` | **Yaklang HackSkills Offensive Penetration Playbook**<br>Executes automated penetration testing playbooks against mobile backend endpoints via Yaklang HackSkills. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify hack_yak_skill_run handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `mausbot_gatekeeper_prompt` | **OpenMausBot Safe Execution Gatekeeper & Diff Prompt**<br>Presents human-readable impact summaries and diff previews before executing high-risk operations. | `admin, full` | Read-Only | Verify mausbot_gatekeeper_prompt handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `skillnet_benchmark_eval` | **SkillNet Systematic Benchmark & Evaluation Gym**<br>Evaluates all RAA agent skills across standardized benchmarks for invocation accuracy and token overhead. | `admin, full` | Read-Only | Verify skillnet_benchmark_eval handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `skillpack_bundle_manage` | **Portable Reversing SkillPack Packaging & Distribution**<br>Packages, validates, and distributes versioned portable reverse engineering skill bundles (.skillpack). | `admin, full` | Read-Only | Verify skillpack_bundle_manage handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `v3_full_system_benchmark` | **v3.0 Full-System Benchmark & Production Quality Gate**<br>Executes end-to-end performance and regression verification across all 322 tools and 36 skills. | `admin, full` | Read-Only | Verify v3_full_system_benchmark handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 
 ## Platform Tools: Core System Capabilities & Multi-Platform OS Inspection
 
@@ -422,10 +415,6 @@ This document provides an exhaustive reference of all **392 tools integrated int
 | Tool Name | Title / Description | Profiles | Access Mode | Specific Test Scenario |
 |---|---|---|:---:|---|
 | `capabilities_get` | **Server capabilities**<br>Return RAA version, protocol baseline, profiles, scope names, implemented tool count, engine availability and planned extensions. | `api, core, dynamic, full, minimal, ui` | Read-Only | Verify capabilities_get handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `device_gatekeeper_credential_clear` | **Forensic Locksettings and Gatekeeper Clear**<br>Forensically clears locksettings database and Gatekeeper credential keys over ADB/Recovery. | `dynamic, full` | Read-Only | Verify device_gatekeeper_credential_clear handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `device_hid_ducky_payload_gen` | **USB Rubber Ducky Keystroke Injection Generator**<br>Generates USB Rubber Ducky and BadUSB keystroke injection scripts for hardware OTG lockscreen bypass. | `dynamic, full` | Read-Only | Verify device_hid_ducky_payload_gen handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `device_lock_bruteforce_adb` | **Automated ADB Lockscreen PIN Brute-Forcer**<br>Automates dictionary-guided 4/6-digit PIN and pattern brute-forcing over ADB with timer reset. | `dynamic, full` | Read-Only | Verify device_lock_bruteforce_adb handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `device_lock_bypass_adb` | **ADB Programmatic Lockscreen Keyguard Bypass**<br>Programmatically neutralizes Android lockscreen keyguards and dismisses security prompts over ADB. | `dynamic, full` | Read-Only | Verify device_lock_bypass_adb handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `harmony_abc_disassemble` | **Disassemble Huawei ArkTS ABC Bytecode**<br>Parse and disassemble ArkTS classes.abc Panda bytecode files, extracting decorators (@Component, @Entry), ArkUI view components, and methods. | `core, full` | Read-Only | Verify harmony_abc_disassemble handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `harmony_hap_inspect` | **Inspect Huawei HarmonyOS / OpenHarmony HAP Package**<br>Inspect HarmonyOS .hap application containers, parsing Stage (module.json) and FA (config.json) manifests, abilities, device types, and permissions. | `core, full` | Read-Only | Verify harmony_hap_inspect handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `ios_device_interact` | **Interact With Live iOS Device**<br>Execute tap, swipe, text input, or screenshot actions on a connected iPhone/iPad via iphone-control or mobile-mcp. | `dynamic, full` | Read-Only | Verify ios_device_interact handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
@@ -443,7 +432,6 @@ This document provides an exhaustive reference of all **392 tools integrated int
 | `project_list` | **List projects**<br>List projects with their identifiers and scope sets. | `api, core, dynamic, full, swarm, ui` | Read-Only | Verify project_list handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `termux_proot_workspace_manage` | **Manage Standalone On-Device PRoot Linux Container**<br>Orchestrate an isolated on-device Debian/Ubuntu/Alpine Linux userspace container via PRoot for autonomous offline analysis without PC tethering or root. | `core, full` | Read-Only | Verify termux_proot_workspace_manage handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 | `warp_block_session_manage` | **Interactive Warp-Style Terminal Block Session Manager**<br>Record, filter, bookmark, and export terminal command execution blocks with duration metrics, exit codes, and markdown audit runbook synthesis. | `core, full` | Read-Only | Verify warp_block_session_manage handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
-| `xposed_unlock_hook_inject` | **Xposed Dynamic Unlock and Root Trigger Hook**<br>Configures Xposed/LSPosed hooks for automated alternate unlock and root payload execution. | `dynamic, full` | Read-Only | Verify xposed_unlock_hook_inject handles valid and invalid inputs gracefully; assert return structure conforms to schema. |
 
 ## Rebuild Tools: Controlled Smali Patching, Re-Alignment & v2/v3 Signing
 

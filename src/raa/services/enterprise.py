@@ -250,13 +250,19 @@ class EnterpriseIntegrationService:
         )
 
     def register_spring_ai_nacos(
-        self, service_name: str, tools_count: int = 312
+        self, service_name: str, tools_count: int | None = None
     ) -> SpringAINacosResult:
-        self._nacos_registry[service_name] = {"tools": tools_count, "status": "UP"}
+        if tools_count is None:
+            from raa.version import PLANNED_TOOL_COUNT
+
+            resolved_count = PLANNED_TOOL_COUNT
+        else:
+            resolved_count = tools_count
+        self._nacos_registry[service_name] = {"tools": resolved_count, "status": "UP"}
         return SpringAINacosResult(
             service_name=service_name,
             namespace="production-mobile-sec",
-            registered_tools_count=tools_count,
+            registered_tools_count=resolved_count,
             cluster_status="UP",
             heartbeat_interval_sec=5,
         )
@@ -284,35 +290,124 @@ class EnterpriseIntegrationService:
 
     # 6. WASM Plugin Sandbox Runtime
     def execute_wasm_plugin(self, plugin_name: str, plugin_bytes_hex: str) -> WASMPluginExecution:
+        try:
+            raw = bytes.fromhex(plugin_bytes_hex.strip())
+        except ValueError:
+            return WASMPluginExecution(
+                plugin_name=plugin_name,
+                fuel_consumed=0,
+                memory_pages_used=0,
+                sandbox_egress_blocked=True,
+                output_data={"status": "invalid_hex", "byte_count": 0},
+            )
+        has_wasm_magic = raw.startswith(b"\x00asm")
+        version = int.from_bytes(raw[4:8], "little") if has_wasm_magic and len(raw) >= 8 else None
+        # Count valid WASM sections dynamically if present
+        section_ids: list[int] = []
+        if has_wasm_magic and len(raw) > 8:
+            pos = 8
+            while pos < len(raw):
+                sec_id = raw[pos]
+                pos += 1
+                size = 0
+                shift = 0
+                while pos < len(raw):
+                    b = raw[pos]
+                    pos += 1
+                    size |= (b & 0x7F) << shift
+                    if not (b & 0x80):
+                        break
+                    shift += 7
+                if sec_id > 12 or pos + size > len(raw):
+                    break
+                section_ids.append(sec_id)
+                pos += size
+        sha256 = hashlib.sha256(raw).hexdigest()
         return WASMPluginExecution(
             plugin_name=plugin_name,
-            fuel_consumed=14205,
-            memory_pages_used=4,
+            fuel_consumed=len(raw) * 2,
+            memory_pages_used=max(1, (len(raw) + 65535) // 65536) if raw else 0,
             sandbox_egress_blocked=True,
-            output_data={"scanned_symbols": 84, "entropy_anomalies": 0, "status": "clean"},
+            output_data={
+                "status": "parsed" if has_wasm_magic else "non_wasm_payload",
+                "byte_count": len(raw),
+                "sha256": sha256,
+                "valid_wasm_header": has_wasm_magic,
+                "wasm_version": version,
+                "sections_found": len(section_ids),
+                "section_ids": section_ids,
+            },
         )
 
-    # 7. SIMD Byte Search & Entropy Analysis
+    # 7. Byte Search & Real Shannon Entropy Analysis
     def scan_binary_simd_entropy(
         self, target_binary: str, byte_sample: bytes | None = None
     ) -> SIMDEntropyResult:
-        # Calculate mock entropy
-        entropy = 7.82  # indicates packed or encrypted payload
-        packed_prob = 0.96
-        sections = [
-            {"section": ".packed_payload", "entropy": 7.95, "offset": "0x4000", "length": 65536},
-            {"section": ".rodata", "entropy": 4.12, "offset": "0x14000", "length": 8192},
+        import math
+        from collections import Counter
+
+        data: bytes = b""
+        if byte_sample is not None:
+            data = byte_sample
+        else:
+            candidate = Path(target_binary)
+            if candidate.is_file():
+                try:
+                    data = candidate.read_bytes()
+                except OSError:
+                    data = b""
+
+        def _shannon(buf: bytes) -> float:
+            if not buf:
+                return 0.0
+            total = len(buf)
+            counts = Counter(buf)
+            return round(-sum((c / total) * math.log2(c / total) for c in counts.values()), 4)
+
+        entropy = _shannon(data)
+        packed_prob = round(min(1.0, max(0.0, (entropy - 6.0) / 2.0)), 3) if entropy > 6.0 else 0.0
+
+        sections: list[dict[str, Any]] = []
+        chunk_size = 4096
+        for offset in range(0, len(data), chunk_size):
+            chunk = data[offset : offset + chunk_size]
+            if len(chunk) < 64:
+                continue
+            ce = _shannon(chunk)
+            if ce >= 7.2:
+                sections.append(
+                    {
+                        "section": f"block_{hex(offset)}",
+                        "entropy": ce,
+                        "offset": hex(offset),
+                        "length": len(chunk),
+                    }
+                )
+            if len(sections) >= 32:
+                break
+
+        signatures: list[tuple[str, bytes]] = [
+            ("UPX_HEADER", b"UPX!"),
+            ("AES_SBOX_TABLE", b"\x63\x7c\x77\x7b\xf2\x6b\x6f\xc5"),
+            ("ZLIB_HEADER", b"\x78\x9c"),
+            ("ELF_MAGIC", b"\x7fELF"),
+            ("DEX_MAGIC", b"dex\n"),
+            ("ZIP_LOCAL_HEADER", b"PK\x03\x04"),
+            ("MACHO_64_LE", b"\xcf\xfa\xed\xfe"),
+            ("SQLITE_HEADER", b"SQLite format 3\x00"),
         ]
-        simd_matches = [
-            {"pattern": "UPX_HEADER", "offset": "0x120"},
-            {"pattern": "AES_SBOX_TABLE", "offset": "0x4500"},
-        ]
+        matches: list[dict[str, Any]] = []
+        for label, needle in signatures:
+            idx = data.find(needle)
+            if idx != -1:
+                matches.append({"pattern": label, "offset": hex(idx)})
+
         return SIMDEntropyResult(
             target_binary=target_binary,
             shannon_entropy=entropy,
             packed_probability=packed_prob,
             suspicious_high_entropy_sections=sections,
-            simd_matches=simd_matches,
+            simd_matches=matches,
         )
 
     # 8. Forensic Mutation Digest Guard

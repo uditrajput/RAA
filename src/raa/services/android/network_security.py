@@ -8,8 +8,9 @@ and certificate pinning policies.
 from __future__ import annotations
 
 import logging
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 from raa.services.android.axml import XmlElement, parse_binary_xml
 
@@ -28,7 +29,7 @@ def decode_network_security_config(data: bytes) -> dict[str, Any]:
     # Try plain text XML
     try:
         text = data.decode("utf-8", errors="replace")
-        root = ET.fromstring(text)  # noqa: S314
+        root = ET.fromstring(text)
         return _parse_element_tree(root)
     except Exception as exc:
         return {

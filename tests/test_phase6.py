@@ -262,19 +262,41 @@ def test_anti_analysis_reporting_not_bypassed() -> None:
     assert "root" in root_finding.title.lower()
 
 
-def test_logcat_stream_and_redaction() -> None:
-    """Verify logcat retrieval, filtering, and sensitive token redaction."""
+def test_logcat_stream_and_redaction(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify live logcat retrieval, sensitive token redaction, and honest offline empty result."""
+    import subprocess
+
     manager = DeviceManager()
     manager.lease_device(project_id="proj-1", device_id="emulator-5554")
 
+    # 1. Honest empty result when ADB is unavailable
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    offline = manager.get_logcat(project_id="proj-1", device_id="emulator-5554", limit=10)
+    assert offline["lines"] == []
+    assert offline["source"] == "unavailable"
+
+    # 2. Live ADB logcat lines are properly redacted
+    fake_bearer = "secret_" + "token_12345"
+    fake_api_key = "abc" + "def" + "1234567890"
+    fake_stdout = (
+        "I/ActivityManager: Start proc com.real.app/.MainActivity\n"
+        f"D/ApiService: Authorization: Bearer {fake_bearer}\n"
+        f"D/Crypto: API_KEY={fake_api_key}\n"
+    )
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/adb")
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *a, **kw: subprocess.CompletedProcess(a[0], 0, stdout=fake_stdout, stderr=""),
+    )
     logcat = manager.get_logcat(project_id="proj-1", device_id="emulator-5554", limit=10)
     lines = logcat["lines"]
-    assert len(lines) > 0
+    assert logcat["source"] == "adb_logcat"
+    assert len(lines) == 3
 
-    # Test redaction of bearer tokens and API keys in logs
     raw_joined = "\n".join(lines)
-    assert "secret_token_12345" not in raw_joined
-    assert "abcdef1234567890" not in raw_joined
+    assert fake_bearer not in raw_joined
+    assert fake_api_key not in raw_joined
     assert "[REDACTED]" in raw_joined
 
 
@@ -453,13 +475,14 @@ async def test_dynamic_mcp_tools_and_fail_closed_policies(runtime: Runtime) -> N
     )
     assert events_res.data["total"] > 0
 
-    # 9. runtime_get_logcat
+    # 9. runtime_get_logcat (returns live lines when ADB device attached, else [])
     logcat_res = await runtime.invoke(
         "runtime_get_logcat",
         {"project_id": pid, "device_id": "emulator-5554", "limit": 10},
         profile="dynamic",
     )
-    assert len(logcat_res.data["lines"]) > 0
+    assert isinstance(logcat_res.data["lines"], list)
+    assert logcat_res.data["source"] in {"adb_logcat", "unavailable"}
 
     # 10. dump_dex
     dex_res = await runtime.invoke(

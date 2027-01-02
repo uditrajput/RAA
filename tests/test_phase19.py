@@ -72,16 +72,26 @@ async def test_n8n_bridge_and_wasm_sandbox(runtime: Runtime) -> None:
     )
     assert wasm_res.data["sandbox_egress_blocked"] is True
     assert wasm_res.data["fuel_consumed"] > 0
-    assert wasm_res.data["output_data"]["status"] == "clean"
+    assert wasm_res.data["output_data"]["status"] == "parsed"
+    assert wasm_res.data["output_data"]["valid_wasm_header"] is True
 
 
 # 6. SIMD Entropy Analysis & Mutation Guardrail
 @pytest.mark.asyncio
 async def test_simd_entropy_and_mutation_guard(runtime: Runtime) -> None:
-    # 1. SIMD byte entropy scan
+    # 1. Byte entropy scan — honest 0.0 for missing file, real entropy for actual file bytes
+    simd_missing = await runtime.invoke(
+        "binary_byte_search_entropy",
+        {"target_binary": "nonexistent_libnative-crypto.so"},
+    )
+    assert simd_missing.data["shannon_entropy"] == 0.0
+    assert simd_missing.data["simd_matches"] == []
+
+    real_bin = runtime.settings.workspace / "libnative-crypto.so"
+    real_bin.write_bytes(b"UPX!" + bytes(range(256)) * 20)
     simd_res = await runtime.invoke(
         "binary_byte_search_entropy",
-        {"target_binary": "libnative-crypto.so"},
+        {"target_binary": str(real_bin)},
     )
     assert simd_res.data["shannon_entropy"] >= 7.0
     assert simd_res.data["packed_probability"] >= 0.9
@@ -116,7 +126,7 @@ def test_phase19_profile_target_counts(runtime: Runtime) -> None:
     assert counts["dynamic"] >= 213
     assert counts["api"] >= 176
     assert counts["ui"] >= 176
-    assert counts["admin"] >= 29
+    assert counts["admin"] >= 28
     assert counts["swarm"] >= 146
     assert counts["full"] >= 312
 
@@ -163,13 +173,16 @@ def test_cli_enterprise_subcommands_e2e(tmp_path: Path) -> None:
     data = json.loads(res.stdout)
     assert data["data"]["sandbox_egress_blocked"] is True
 
-    # 11. simd-entropy
+    # 11. simd-entropy — real entropy over actual file bytes
+    sample_bin = tmp_path / "libcore.so"
+    sample_bin.write_bytes(b"UPX!" + bytes(range(256)) * 20)
     res = runner.invoke(
-        app, ["--workspace", ws, "--json", "enterprise", "simd-entropy", "-t", "libcore.so"]
+        app, ["--workspace", ws, "--json", "enterprise", "simd-entropy", "-t", str(sample_bin)]
     )
     assert res.exit_code == 0
     data = json.loads(res.stdout)
     assert data["data"]["shannon_entropy"] >= 7.0
+    assert any(m["pattern"] == "UPX_HEADER" for m in data["data"]["simd_matches"])
 
     # 12. mutation-guard
     res = runner.invoke(

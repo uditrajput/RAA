@@ -7,8 +7,8 @@
 **Release Date:** December 26, 2026  
 **Tag:** `v4.0.1`  
 **Milestone:** Phase 22 (Zero-Download Native Core Engines & Security Hardening)  
-**Total Implemented Tools:** **392** (Streamlined by removing 32 duplicate/non-relevant tools, replacing redundant external connectors natively, and adding workflow rigor, cross-harness handoffs & action approvals)  
-**Total CLI Commands:** **342**  
+**Total Implemented Tools:** **387** (Streamlined by removing 32 duplicate/non-relevant tools, replacing redundant external connectors natively, and adding workflow rigor, cross-harness handoffs, action approvals, Android settings/freeze/split-backup, iOS IPA signing & read-only firmware container inspection)  
+**Total CLI Commands:** **347**  
 **Tests Passing:** 804 (100% pass rate, 0 warnings)
 
 ---
@@ -17,8 +17,8 @@
 
 | Subsystem Component | v4.0.0 Baseline | v4.0.1 Production | Net Added in v4.0.1 | Primary Architectural Focus |
 | :--- | :---: | :---: | :---: | :--- |
-| 🛠️ **Implemented MCP Tools** | **379** | **392** | **+45 Added / -32 Deduplicated** | Native DeDex DEX/JNI Engine + Zero-Download Core Security, Hermes, OSV, HTTP/Network, HAR/Multi-Language API, Experiment Ledger, Compliance, UI Snapshot, Trace Bundle & Host Doctor Tools (with 6 core-superseded duplicates & 26 non-RAA tools removed) |
-| 💻 **CLI Commands** | **345** | **342** | **+29 Added / -32 Removed** | Native security, API collection, source indexing/passage, experiment ledger, workflow rigor, session handoff, approval queue, compliance, UI snapshot, trace bundle, host doctor, and DEX commands |
+| 🛠️ **Implemented MCP Tools** | **379** | **387** | **+50 Added / -32 Deduplicated** | Native DeDex DEX/JNI Engine + Zero-Download Core Security, Hermes, OSV, HTTP/Network, HAR/Multi-Language API, Experiment Ledger, Compliance, UI Snapshot, Trace Bundle & Host Doctor Tools (with 6 core-superseded duplicates & 26 non-RAA tools removed) |
+| 💻 **CLI Commands** | **345** | **347** | **+34 Added / -32 Removed** | Native security, API collection, source indexing/passage, experiment ledger, workflow rigor, session handoff, approval queue, compliance, UI snapshot, trace bundle, host doctor, and DEX commands |
 | 🧹 **External Connector Cleanup** | **21 Connectors** | **9 Connectors** | **-12 Redundant** | Removed redundant external connectors and standalone tool downloads — now implemented natively in RAA core |
 
 ---
@@ -50,4 +50,4 @@
 ### 4. Security Audit & Quality Gates
 - SSRF & DNS-rebinding guards blocking `http://`, `localhost`, `.local`, `.internal`, and non-public IP ranges.
 - XML `<!DOCTYPE`/`<!ENTITY` rejection (XXE mitigation) and `html.escape(..., quote=True)` (stored XSS mitigation).
-- `ToolInput` (`extra="forbid"`) across all **392** MCP tools, `Workspace` path containment, and `ruff` + `mypy --strict` + `pytest -W default` passing with **0 warnings** and **0 errors**.
+- `ToolInput` (`extra="forbid"`) across all **387** MCP tools, `Workspace` path containment, and `ruff` + `mypy --strict` + `pytest -W default` passing with **0 warnings** and **0 errors**.

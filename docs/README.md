@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Current_Release-v4.0.0_Production-success?style=flat-square" alt="Current Release: v4.0.0 Production">
-  <img src="https://img.shields.io/badge/Total_Tools-392_Implemented-blue?style=flat-square" alt="Total Tools: 392 Implemented">
-  <img src="https://img.shields.io/badge/CLI_Commands-342_Commands-orange?style=flat-square" alt="CLI Commands: 342 Commands">
+  <img src="https://img.shields.io/badge/Current_Release-v4.0.1_Production-success?style=flat-square" alt="Current Release: v4.0.1 Production">
+  <img src="https://img.shields.io/badge/Total_Tools-387_Implemented-blue?style=flat-square" alt="Total Tools: 387 Implemented">
+  <img src="https://img.shields.io/badge/CLI_Commands-337_Commands-orange?style=flat-square" alt="CLI Commands: 337 Commands">
   <img src="https://img.shields.io/badge/Tests-804_Passing-brightgreen?style=flat-square" alt="Tests: 804 Passing">
 </p>
 <p align="center">
@@ -23,8 +23,8 @@ Welcome to the **RAA (Reverse Android Anything)** official documentation index. 
 
 | Icon | Document | Focus & Highlights | Intended Audience |
 | :---: | :--- | :--- | :--- |
-| 💻 | **[`CLI_REFERENCE.md`](CLI_REFERENCE.md)** | **Exhaustive reference for all 342 CLI commands** across all subcommand groups with parameter breakdowns. | Terminal Analysts, SREs, Automation Engineers |
-| 🛠️ | **[`TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md`](TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md)** | **Complete matrix of all 392 tools**, requirements scenarios, profiles, and automated test scenarios. | Security Auditors, System Engineers, QA Engineers |
+| 💻 | **[`CLI_REFERENCE.md`](CLI_REFERENCE.md)** | **Exhaustive reference for all 337 CLI commands** across all subcommand groups with parameter breakdowns. | Terminal Analysts, SREs, Automation Engineers |
+| 🛠️ | **[`TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md`](TOOLS_INTEGRATION_AND_TEST_SCENARIOS.md)** | **Complete matrix of all 387 tools**, requirements scenarios, profiles, and automated test scenarios. | Security Auditors, System Engineers, QA Engineers |
 | 🏛️ | **[`ARCHITECTURE.md`](ARCHITECTURE.md)** | Subsystem topology, single-core runtime invariants, component interfaces, and multi-platform engine adapters. | Architects, Core Contributors, Integrators |
 | 🎨 | **[`DESIGN.md`](DESIGN.md)** | Evidence-first truth hierarchy, domain entities, 8pt UI design system, and Model Context Protocol (MCP) contracts. | System Engineers, UI Designers, Agent Authors |
 | 🤖 | **[`AGENTS_AND_SKILLS.md`](AGENTS_AND_SKILLS.md)** | Multi-agent swarm orchestration, specialized subagent fleet (18 core specialized agents), and 23 discoverable Agent Skills. | AI Researchers, Prompt Engineers, Swarm Operators |
@@ -53,8 +53,8 @@ flowchart TD
     Path -->|Multi-Agent Swarms & Skills| Agents["🤖 AGENTS_AND_SKILLS.md"]:::core
     Path -->|Strategic Roadmap v1-v3| Road["🚀 ROADMAP.md"]:::core
     
-    Path -->|Complete CLI Reference - 366 Cmds| CLI["💻 CLI_REFERENCE.md"]:::ref
-    Path -->|Tool Matrix - 413 Tools| Matrix["🛠️ TOOLS_INTEGRATION.md"]:::ref
+    Path -->|Complete CLI Reference - 337 Cmds| CLI["💻 CLI_REFERENCE.md"]:::ref
+    Path -->|Tool Matrix - 387 Tools| Matrix["🛠️ TOOLS_INTEGRATION.md"]:::ref
     
     Path -->|Threat Model & Audit Logs| Sec["🔒 SECURITY.md"]:::sec
     Path -->|Enterprise Deployment & Sandboxing| Deploy["🏢 DEPLOYMENT.md"]:::sec
@@ -67,8 +67,9 @@ flowchart TD
 
 ## Key Platform Specifications
 
-- **Active Version:** `v4.0.0 Production` (Phase 21 Complete)
-- **Implemented Capability Tools:** `413` tools registered and tested
+- **Active Version:** `v4.0.1 Production` (Phase 21 Complete)
+- **Implemented Capability Tools:** `387` tools registered and tested
+- **CLI Commands:** `337` commands registered
 - **Passing Test Suite:** `740+` automated unit, integration, and E2E tests
 - **MCP Protocol Baseline:** `2026-07-28`
 - **Supported Application Formats:**

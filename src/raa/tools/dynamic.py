@@ -407,6 +407,17 @@ class DynGuiAgentCrawlInput(ToolInput):
     allow_permission_bypass: bool = Field(
         default=True, description="Autonomously bypass permission dialogs."
     )
+    serial: str | None = Field(
+        default=None, description="Optional ADB device serial for live uiautomator dumps."
+    )
+    execute_actions: bool = Field(
+        default=False,
+        description="When true and a live ADB device is attached, execute tap/swipe commands.",
+    )
+    screen_hierarchy: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Optional parsed UI hierarchy node list (text, resource_id, bounds, clickable).",
+    )
 
 
 class TermuxWorkspaceHarnessInput(ToolInput):
@@ -1106,6 +1117,9 @@ async def _dyn_gui_agent_crawl(ctx: ToolContext, args: DynGuiAgentCrawlInput) ->
         max_steps=args.max_steps,
         goal_prompt=args.goal_prompt,
         allow_permission_bypass=args.allow_permission_bypass,
+        screen_hierarchy=args.screen_hierarchy,
+        serial=args.serial,
+        execute_actions=args.execute_actions,
     )
     return ToolOutcome(data=res)
 

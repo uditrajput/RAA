@@ -22,7 +22,7 @@ def test_ci_all_410_mcp_tool_contracts() -> None:
     """Every registered MCP tool must use ToolInput, async handler, and valid metadata."""
     reg = build_registry()
     specs = reg.all()
-    assert len(specs) == PLANNED_TOOL_COUNT == 392
+    assert len(specs) == PLANNED_TOOL_COUNT == 387
     for spec in specs:
         assert issubclass(spec.input_model, ToolInput), f"{spec.name} must inherit ToolInput"
         assert inspect.iscoroutinefunction(spec.handler), f"{spec.name} handler must be async"

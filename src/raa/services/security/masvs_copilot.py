@@ -7,8 +7,9 @@ and translates high-level analyst reversing queries into concrete tool sequences
 from __future__ import annotations
 
 import contextlib
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 MASVS_CATEGORIES = {
     "MASVS-STORAGE": "Secure Data Storage & Privacy",
@@ -35,7 +36,7 @@ def audit_masvs_compliance(
     # Parse manifest if available to update flags
     if manifest_xml:
         with contextlib.suppress(Exception):
-            root = ET.fromstring(manifest_xml)  # noqa: S314
+            root = ET.fromstring(manifest_xml)
             android_ns = "{http://schemas.android.com/apk/res/android}"
             app_elem = root.find("application")
             if app_elem is not None:

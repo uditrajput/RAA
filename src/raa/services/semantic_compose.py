@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import contextlib
 import re
-import xml.etree.ElementTree as ET
 from typing import Any
+
+import defusedxml.ElementTree as ET
 
 # Mapping of legacy Android View types to idiomatic Material 3 Compose functions
 VIEW_TO_COMPOSE_MAP = {
@@ -58,7 +59,7 @@ def modernize_xml_to_compose(
 
     # Step 1-3: Candidate and hierarchy audit
     with contextlib.suppress(Exception):
-        root = ET.fromstring(xml_content)  # noqa: S314
+        root = ET.fromstring(xml_content)
 
         def _traverse(node: ET.Element, depth: int) -> None:
             nonlocal max_xml_depth
